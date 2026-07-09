@@ -1,0 +1,3125 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Marsa Façade — Devis</title>
+<link rel="manifest" href="manifest.webmanifest" />
+<meta name="theme-color" content="#16181D" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="default" />
+<meta name="apple-mobile-web-app-title" content="Marsa Façade" />
+<link rel="apple-touch-icon" href="icon-192.png" />
+<meta name="description" content="Outil de devis Marsa Façade : catalogue de pièces référencées et chiffrage rapide." />
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%2316181D'/><rect x='19' y='19' width='8' height='8' rx='2' fill='%23E08700'/></svg>" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Archivo:wght@600;700;800&display=swap" rel="stylesheet" />
+<script src="https://unpkg.com/react@18.3.1/umd/react.production.min.js" crossorigin></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js" crossorigin></script>
+<script src="https://unpkg.com/@babel/standalone@7.26.4/babel.min.js"></script>
+<script src="https://unpkg.com/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+<style>
+  html, body { margin: 0; padding: 0; }
+  * { box-sizing: border-box; }
+  body { background: #F7F7F5; color: #2A2D34; font-family: 'Inter','Segoe UI',system-ui,-apple-system,sans-serif; font-size: 14px; -webkit-font-smoothing: antialiased; }
+  @keyframes fadeUp { from { opacity:0; transform: translateY(6px);} to { opacity:1; transform:none;} }
+  @keyframes toastIn { from { opacity:0; transform: translateY(10px);} to { opacity:1; transform:none;} }
+  .fade { animation: fadeUp .25s ease both; }
+  .pick { transition: border-color .12s ease, background .12s ease; cursor: pointer; }
+  .pick:hover { border-color: #E08700 !important; background: #FDF3E3 !important; }
+  .rowH { transition: background .12s ease; }
+  .rowH:hover { background: #FAF9F6; }
+  button { -webkit-tap-highlight-color: transparent; }
+  .btnP { transition: background .15s ease, transform .12s ease, box-shadow .15s ease; box-shadow: 0 1px 2px rgba(22,24,29,.18); }
+  .btnP:hover:not(:disabled) { background: #000 !important; transform: translateY(-1px); box-shadow: 0 4px 12px rgba(22,24,29,.22); }
+  .btnP:active:not(:disabled) { transform: translateY(0) scale(.98); box-shadow: 0 1px 2px rgba(22,24,29,.18); }
+  .btnG { transition: border-color .15s ease, background .15s ease, transform .12s ease, box-shadow .15s ease; }
+  .btnG:hover:not(:disabled) { border-color: #B9B6AE !important; background: #FAF9F6; transform: translateY(-1px); box-shadow: 0 2px 6px rgba(22,24,29,.07); }
+  .btnG:active:not(:disabled) { background: #F3F2EE; transform: translateY(0); box-shadow: none; }
+  .btnIc { width: 30px; height: 30px; justify-content: center; transition: background .15s ease, color .15s ease, transform .1s ease; border-radius: 8px; }
+  .btnIc:hover { background: #EFEEEA; color: #16181D !important; }
+  .btnIc:active { transform: scale(.9); }
+  .btnDanger { transition: background .15s ease, transform .12s ease, box-shadow .15s ease; box-shadow: 0 1px 2px rgba(179,38,30,.25); }
+  .btnDanger:hover { background: #8F1D17 !important; transform: translateY(-1px); box-shadow: 0 4px 12px rgba(179,38,30,.28); }
+  .btnDanger:active { transform: translateY(0) scale(.98); }
+  .navT { transition: color .15s ease; }
+  .navT:hover { color: #16181D !important; }
+  .chipB { transition: border-color .15s ease, transform .12s ease, box-shadow .15s ease, background .15s ease; }
+  .chipB:hover { border-color: #B9B6AE !important; transform: translateY(-1px); box-shadow: 0 2px 5px rgba(22,24,29,.08); }
+  .chipB:active { transform: translateY(0) scale(.97); }
+  .mnavB { transition: transform .12s ease; }
+  .mnavB:active { transform: scale(.92); }
+  .num { font-variant-numeric: tabular-nums; }
+  button:disabled { opacity: .38; cursor: not-allowed; box-shadow: none !important; transform: none !important; }
+  button:focus-visible { outline: 2px solid #E08700; outline-offset: 2px; }
+  input:hover:not(:focus), select:hover:not(:focus) { border-color: #C0BDB5 !important; }
+  input:focus, select:focus { outline: none; border-color: #16181D !important; box-shadow: 0 0 0 3px rgba(22,24,29,.08); }
+  input::placeholder { color: #9CA3AF; }
+  @media print {
+    .no-print { display: none !important; }
+    .print-zone { border: none !important; box-shadow: none !important; padding: 0 !important; }
+    .ttcRow { background: none !important; border: none !important; border-top: 2px solid #16181D !important; border-radius: 0 !important; padding: 12px 0 0 !important; }
+    .ttcRow .ttcVal { color: #16181D !important; }
+    body { background: #FFF; }
+  }
+  .mobileNav { display: none; }
+  /* ── Mobile ── */
+  @media (max-width: 760px) {
+    .topRow { height: auto !important; padding: 12px 0 !important; }
+    .topNav { display: none !important; }
+    .mobileNav {
+      display: flex; position: fixed; bottom: 0; left: 0; right: 0;
+      background: #FFFFFF; border-top: 1px solid #E5E4DF; z-index: 40;
+      justify-content: space-around; padding: 8px 6px calc(env(safe-area-inset-bottom, 0px) + 10px);
+      box-shadow: 0 -4px 18px rgba(22,24,29,.07);
+    }
+    .pageWrap { padding: 18px 14px 110px !important; }
+    input, select { font-size: 16px !important; }
+    .formGrid { grid-template-columns: 1fr 1fr !important; }
+    .formGrid > div:nth-child(1), .formGrid > div:nth-child(2) { grid-column: 1 / -1; }
+    .formGrid > button { grid-column: 1 / -1; justify-content: center; padding: 13px !important; }
+    .devisGrid { grid-template-columns: 1fr !important; }
+    .pickerCard { position: static !important; }
+    .pickerList { max-height: 250px !important; }
+    .print-zone { padding: 16px !important; }
+    .sumBox { width: 100% !important; }
+    .statsRow { gap: 14px !important; }
+    .btnP, .btnG { padding: 12px 18px !important; }
+
+    /* Tableaux → cartes */
+    .tCards { display: block; }
+    .tCards thead { display: none; }
+    .tCards tbody { display: block; }
+    .tCards tr { display: block; position: relative; border: 1px solid #E5E4DF !important; border-radius: 12px; padding: 12px 14px; margin: 0 14px 10px; background: #FFF; box-shadow: 0 1px 2px rgba(22,24,29,.05); }
+    .tCards.inPad tr { margin: 0 0 10px; }
+    .tCards td { display: block; padding: 0 !important; border: none !important; text-align: left !important; width: auto !important; }
+    .tCards td.cRef { margin-bottom: 7px; }
+    .tCards td.cName { font-size: 15px !important; line-height: 1.4; margin-bottom: 9px; padding-right: 34px !important; }
+    .tCards td.cInline { display: inline-flex; align-items: center; margin: 0 16px 5px 0; font-size: 13.5px; }
+    .tCards td.cInline::before { content: attr(data-l); color: #9CA3AF; font-size: 10.5px; text-transform: uppercase; letter-spacing: .05em; font-weight: 600; margin-right: 6px; }
+    .tCards td.cTotal { display: flex; justify-content: space-between; align-items: baseline; border-top: 1px dashed #E5E4DF !important; margin-top: 9px; padding-top: 9px !important; font-size: 16px !important; }
+    .tCards td.cTotal::before { content: attr(data-l); color: #6B7280; font-weight: 500; font-size: 12.5px; }
+    .tCards td.cActions { position: absolute; top: 9px; right: 9px; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script type="text/babel" data-presets="react">
+const { useState, useEffect, useRef } = React;
+
+/* ─── Configuration de la synchronisation (Supabase) ───
+   1. Créez un projet gratuit sur https://supabase.com
+   2. Collez ci-dessous l'URL du projet et la clé "anon public"
+      (Settings → API dans Supabase)
+   3. Laissé vide, le site fonctionne en mode 100 % local. */
+const SUPABASE_URL = "https://uttuyxuscgaqxyapzgla.supabase.co";
+const SUPABASE_KEY = "sb_publishable_kL9crxEgiXhA9xsdjSbhug_-yWiDj9v";
+
+const CLOUD_ACTIF = SUPABASE_URL.startsWith("https://") && SUPABASE_KEY.length > 20;
+
+/* ─── Stockage local (navigateur) ─── */
+const store = {
+  get: (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } },
+  set: (k, v) => { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } },
+};
+
+/* ─── Stockage cloud (synchronisé entre appareils) ─── */
+const cloud = {
+  headers: {
+    apikey: SUPABASE_KEY,
+    Authorization: "Bearer " + SUPABASE_KEY,
+    "Content-Type": "application/json",
+  },
+  async get(cle) {
+    const r = await fetch(SUPABASE_URL + "/rest/v1/donnees?cle=eq." + encodeURIComponent(cle) + "&select=valeur", { headers: cloud.headers });
+    if (!r.ok) throw new Error("http " + r.status);
+    const rows = await r.json();
+    return rows.length ? rows[0].valeur : null;
+  },
+  async set(cle, valeur) {
+    const r = await fetch(SUPABASE_URL + "/rest/v1/donnees", {
+      method: "POST",
+      headers: { ...cloud.headers, Prefer: "resolution=merge-duplicates" },
+      body: JSON.stringify([{ cle, valeur, maj: new Date().toISOString() }]),
+    });
+    if (!r.ok) throw new Error("http " + r.status);
+  },
+};
+
+const C = {
+  bg: "#F7F7F5", ink: "#16181D", text: "#2A2D34", muted: "#6B7280",
+  faint: "#9CA3AF", line: "#E5E4DF", lineSoft: "#EFEEEA", card: "#FFFFFF",
+  accent: "#E08700", accentSoft: "#FDF3E3", green: "#1E7B34", red: "#B3261E", hover: "#FAF9F6",
+};
+
+/* Catégories orientées façade */
+const CAT_STYLE = {
+  "Ravalement": "#C2410C",
+  "Enduit": "#92600A",
+  "Isolation (ITE)": "#2563EB",
+  "Peinture": "#7C3AED",
+  "Nettoyage": "#0E7490",
+  "Échafaudage": "#57534E",
+  "Main d'œuvre": "#15803D",
+  "Divers": "#6B7280",
+};
+const CATEGORIES = Object.keys(CAT_STYLE);
+const UNITES = ["m²", "ml", "u", "m³", "kg", "h", "forfait", "sac", "L", "jour"];
+
+const EXEMPLES_PIECES = [
+  { ref: "RAV-001", designation: "Piochage et purge des parties non adhérentes", unite: "m²", prix: 18, categorie: "Ravalement" },
+  { ref: "RAV-002", designation: "Traitement des fissures (calfeutrement + pontage)", unite: "ml", prix: 22, categorie: "Ravalement" },
+  { ref: "RAV-003", designation: "Reprise de maçonnerie ponctuelle", unite: "u", prix: 85, categorie: "Ravalement" },
+  { ref: "END-001", designation: "Enduit monocouche gratté (finition)", unite: "m²", prix: 38, categorie: "Enduit" },
+  { ref: "END-002", designation: "Sous-enduit d'accrochage", unite: "m²", prix: 16, categorie: "Enduit" },
+  { ref: "ITE-001", designation: "Isolation thermique extérieure PSE 140 mm + enduit", unite: "m²", prix: 118, categorie: "Isolation (ITE)" },
+  { ref: "PEI-001", designation: "Peinture façade siloxane, 2 couches", unite: "m²", prix: 24, categorie: "Peinture" },
+  { ref: "PEI-002", designation: "Impression fixatrice", unite: "m²", prix: 9, categorie: "Peinture" },
+  { ref: "NET-001", designation: "Nettoyage haute pression", unite: "m²", prix: 7.5, categorie: "Nettoyage" },
+  { ref: "NET-002", designation: "Traitement anti-mousse et hydrofuge", unite: "m²", prix: 12, categorie: "Nettoyage" },
+  { ref: "ECH-001", designation: "Échafaudage de pied (montage, location, démontage)", unite: "m²", prix: 14, categorie: "Échafaudage" },
+  { ref: "MO-001", designation: "Main d'œuvre façadier", unite: "h", prix: 52, categorie: "Main d'œuvre" },
+];
+
+const KEY_CAT = "mf-catalogue";
+const KEY_HIST = "mf-historique";
+const KEY_ENT = "mf-entreprise";
+const KEY_TRASH = "mf-corbeille";
+const KEY_CLI = "mf-clients";
+const KEY_FACT = "mf-factures";
+const KEY_PACKS = "mf-packs";
+const KEY_DEP = "mf-depenses";
+const DEP_CATS = ["Matériaux", "Carburant", "Outillage", "Location", "Autre"];
+const JOURS_CORBEILLE = 30;
+const purge30 = (list) => list.filter((d) => !d.suppr || Date.now() - new Date(d.suppr).getTime() < JOURS_CORBEILLE * 86400000);
+
+const STATUTS = [
+  { id: "brouillon", l: "Brouillon", c: "#6B7280", bg: "#F3F2EE" },
+  { id: "envoye", l: "Envoyé", c: "#2563EB", bg: "#E3F0FB" },
+  { id: "accepte", l: "Accepté", c: "#1E7B34", bg: "#E4F4E6" },
+  { id: "refuse", l: "Refusé", c: "#B3261E", bg: "#FBEAE9" },
+];
+const statutInfo = (id) => STATUTS.find((s) => s.id === id) || STATUTS[0];
+
+const TYPES_FACT = { acompte: "Acompte", solde: "Solde", totale: "Totale", avoir: "Avoir" };
+
+const ENT_DEFAUT = {
+  nom: "Marsa Façade",
+  activite: "Ravalement & traitement de façades",
+  adresse: "",
+  telephone: "",
+  email: "",
+  siret: "",
+  tvaIntra: "",
+  acompte: "30",
+  tvaDefaut: "10",
+  decennale: "",
+  logo: "",
+  filigrane: "1",
+  mentionPaiement: "Paiement à réception de facture. Pénalités de retard : 3 fois le taux d'intérêt légal. Indemnité forfaitaire de recouvrement : 40 €.",
+};
+
+/* ─── Icônes SVG ─── */
+const Icon = ({ d, size = 15, color = "currentColor", ...rest }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none"
+    stroke={color} strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" {...rest}>
+    {d}
+  </svg>
+);
+const IcPlus = (p) => <Icon {...p} d={<><path d="M12 5v14" /><path d="M5 12h14" /></>} />;
+const IcEdit = (p) => <Icon {...p} d={<><path d="M17 3a2.85 2.85 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z" /></>} />;
+const IcTrash = (p) => <Icon {...p} d={<><path d="M3 6h18" /><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" /><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /></>} />;
+const IcSearch = (p) => <Icon {...p} d={<><circle cx="11" cy="11" r="7" /><path d="m21 21-4.3-4.3" /></>} />;
+const IcSave = (p) => <Icon {...p} d={<><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2Z" /><path d="M17 21v-8H7v8" /><path d="M7 3v5h8" /></>} />;
+const IcPrint = (p) => <Icon {...p} d={<><path d="M6 9V3h12v6" /><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" /><path d="M6 14h12v8H6z" /></>} />;
+const IcReset = (p) => <Icon {...p} d={<><path d="M3 12a9 9 0 1 0 3-6.7" /><path d="M3 4v5h5" /></>} />;
+const IcOpen = (p) => <Icon {...p} d={<><path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.7-.9L9.2 3.9A2 2 0 0 0 7.5 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2Z" /></>} />;
+const IcCopy = (p) => <Icon {...p} d={<><rect x="8" y="8" width="14" height="14" rx="2" /><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" /></>} />;
+const IcBox = (p) => <Icon {...p} d={<><path d="M21 8v13H3V8" /><path d="M1 3h22v5H1z" /><path d="M10 12h4" /></>} />;
+const IcFile = (p) => <Icon {...p} d={<><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z" /><path d="M14 2v6h6" /></>} />;
+const IcGear = (p) => <Icon {...p} d={<><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z" /></>} />;
+const IcUsers = (p) => <Icon {...p} d={<><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M23 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" /></>} />;
+const IcShare = (p) => <Icon {...p} d={<><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8" /><path d="m16 6-4-4-4 4" /><path d="M12 2v13" /></>} />;
+const IcPen = (p) => <Icon {...p} d={<><path d="M12 19l7-7 3 3-7 7-3-3z" /><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z" /><path d="M2 2l7.586 7.586" /><circle cx="11" cy="11" r="2" /></>} />;
+const IcUp = (p) => <Icon {...p} d={<path d="m18 15-6-6-6 6" />} />;
+const IcDown = (p) => <Icon {...p} d={<path d="m6 9 6 6 6-6" />} />;
+const IcEuro = (p) => <Icon {...p} d={<><path d="M18.5 5.5A8 8 0 0 0 6 12a8 8 0 0 0 12.5 6.5" /><path d="M3 10h10" /><path d="M3 14h8" /></>} />;
+
+function App() {
+  const [tab, setTab] = useState("devis");
+  const [catalogue, setCatalogue] = useState([]);
+  const [historique, setHistorique] = useState([]);
+  const [corbeille, setCorbeille] = useState([]);
+  const [confirm, setConfirm] = useState(null);
+  const [clients, setClients] = useState([]);
+  const [factures, setFactures] = useState([]);
+  const [factureVue, setFactureVue] = useState(null);
+  const [factModal, setFactModal] = useState(null);
+  const [signOpen, setSignOpen] = useState(false);
+  const [packs, setPacks] = useState([]);
+  const [packOpen, setPackOpen] = useState(false);
+  const [surfOpen, setSurfOpen] = useState(false);
+  const [depenses, setDepenses] = useState([]);
+  const [depForm, setDepForm] = useState({ fournisseur: "", montant: "", categorie: "Matériaux", date: new Date().toISOString().slice(0, 10), photo: "" });
+  const [photoVue, setPhotoVue] = useState(null);
+  const [ficheClient, setFicheClient] = useState(null);
+  const [filtreHist, setFiltreHist] = useState("tous");
+  const [searchHist, setSearchHist] = useState("");
+  const [entreprise, setEntreprise] = useState(ENT_DEFAUT);
+  const [toasts, setToasts] = useState([]);
+  const [code, setCode] = useState(() => store.get("mf-code") || "");
+  const [sync, setSync] = useState(CLOUD_ACTIF ? "chargement" : "local");
+
+  // Chaque code d'accès a son propre espace de données
+  const dataKey = (k) => (CLOUD_ACTIF && code ? code + ":" : "") + k;
+
+  const [form, setForm] = useState({ ref: "", designation: "", unite: "m²", prix: "", cout: "", categorie: "Ravalement" });
+  const [editIndex, setEditIndex] = useState(null);
+  const [searchCat, setSearchCat] = useState("");
+  const [filtreCatalogue, setFiltreCatalogue] = useState("Toutes");
+
+  const [devisId, setDevisId] = useState(null);
+  const [client, setClient] = useState("");
+  const [clientId, setClientId] = useState(null);
+  const [chantier, setChantier] = useState("");
+  const [lignes, setLignes] = useState([]);
+  const [tvaTaux, setTvaTaux] = useState(10);
+  const [remise, setRemise] = useState(0);
+  const [statut, setStatut] = useState("brouillon");
+  const [signature, setSignature] = useState(null);
+  const [signeLe, setSigneLe] = useState(null);
+  const [signataire, setSignataire] = useState("");
+  const [remiseType, setRemiseType] = useState("pct");
+  const [dateDebut, setDateDebut] = useState("");
+  const [dateFin, setDateFin] = useState("");
+  const [notes, setNotes] = useState("");
+  const [searchDevis, setSearchDevis] = useState("");
+  const [filtreDevis, setFiltreDevis] = useState("Toutes");
+  const [cliForm, setCliForm] = useState({ nom: "", tel: "", adresse: "" });
+  const [cliEdit, setCliEdit] = useState(null);
+
+  useEffect(() => {
+    if (CLOUD_ACTIF && !code) return; // en attente du code d'accès
+    // 1) Cache local pour un affichage immédiat
+    try {
+      const c = store.get(dataKey(KEY_CAT));
+      if (c) setCatalogue(JSON.parse(c));
+    } catch (e) {}
+    try {
+      const h = store.get(dataKey(KEY_HIST));
+      if (h) setHistorique(JSON.parse(h));
+    } catch (e) {}
+    try {
+      const ent = store.get(dataKey(KEY_ENT));
+      if (ent) setEntreprise({ ...ENT_DEFAUT, ...JSON.parse(ent) });
+    } catch (e) {}
+    try {
+      const t = store.get(dataKey(KEY_TRASH));
+      if (t) setCorbeille(purge30(JSON.parse(t)));
+    } catch (e) {}
+    try {
+      const cl = store.get(dataKey(KEY_CLI));
+      if (cl) setClients(JSON.parse(cl));
+    } catch (e) {}
+    try {
+      const fa = store.get(dataKey(KEY_FACT));
+      if (fa) setFactures(JSON.parse(fa));
+    } catch (e) {}
+    try {
+      const pk = store.get(dataKey(KEY_PACKS));
+      if (pk) setPacks(JSON.parse(pk));
+    } catch (e) {}
+    try {
+      const dp = store.get(dataKey(KEY_DEP));
+      if (dp) setDepenses(JSON.parse(dp));
+    } catch (e) {}
+    // Restauration du devis en cours (sauvegarde automatique)
+    try {
+      const br = store.get(dataKey("mf-brouillon"));
+      if (br) {
+        const b = JSON.parse(br);
+        if (b && b.lignes && b.lignes.length > 0) {
+          setDevisId(b.devisId != null ? b.devisId : null);
+          setClient(b.client || ""); setClientId(b.clientId || null); setChantier(b.chantier || "");
+          setLignes(b.lignes); setTvaTaux(b.tvaTaux != null ? b.tvaTaux : 10);
+          setRemise(b.remise || 0); setRemiseType(b.remiseType || "pct");
+          setStatut(b.statut || "brouillon"); setDateDebut(b.dateDebut || ""); setDateFin(b.dateFin || "");
+          setNotes(b.notes || ""); setSignature(b.signature || null); setSigneLe(b.signeLe || null); setSignataire(b.signataire || "");
+          toast("Devis en cours restauré 📝");
+        }
+      }
+    } catch (e) {}
+    // 2) Puis données cloud (source de vérité partagée)
+    if (CLOUD_ACTIF) {
+      (async () => {
+        try {
+          const [rc, rh, re, rt, rcl, rfa, rpk, rdep] = await Promise.all([
+            cloud.get(dataKey(KEY_CAT)),
+            cloud.get(dataKey(KEY_HIST)),
+            cloud.get(dataKey(KEY_ENT)),
+            cloud.get(dataKey(KEY_TRASH)),
+            cloud.get(dataKey(KEY_CLI)),
+            cloud.get(dataKey(KEY_FACT)),
+            cloud.get(dataKey(KEY_PACKS)),
+            cloud.get(dataKey(KEY_DEP)),
+          ]);
+          const attente = lireAttente();
+          const garde = (k) => attente.includes(k); // modifs locales faites hors ligne : prioritaires
+          if (rc && !garde(KEY_CAT)) { setCatalogue(rc); store.set(dataKey(KEY_CAT), JSON.stringify(rc)); }
+          if (rh && !garde(KEY_HIST)) { setHistorique(rh); store.set(dataKey(KEY_HIST), JSON.stringify(rh)); }
+          if (re && !garde(KEY_ENT)) { const ent = { ...ENT_DEFAUT, ...re }; setEntreprise(ent); store.set(dataKey(KEY_ENT), JSON.stringify(ent)); }
+          if (rt && !garde(KEY_TRASH)) { const t = purge30(rt); setCorbeille(t); store.set(dataKey(KEY_TRASH), JSON.stringify(t)); }
+          if (rcl && !garde(KEY_CLI)) { setClients(rcl); store.set(dataKey(KEY_CLI), JSON.stringify(rcl)); }
+          if (rfa && !garde(KEY_FACT)) { setFactures(rfa); store.set(dataKey(KEY_FACT), JSON.stringify(rfa)); }
+          if (rpk && !garde(KEY_PACKS)) { setPacks(rpk); store.set(dataKey(KEY_PACKS), JSON.stringify(rpk)); }
+          if (rdep && !garde(KEY_DEP)) { setDepenses(rdep); store.set(dataKey(KEY_DEP), JSON.stringify(rdep)); }
+          if (attente.length > 0) renvoyerAttente();
+          setSync("ok");
+        } catch (e) {
+          setSync("err");
+        }
+      })();
+    }
+  }, [code]);
+
+  /* ── File d'attente hors ligne ── */
+  const lireAttente = () => {
+    try { return JSON.parse(store.get(dataKey("mf-attente")) || "[]"); } catch (e) { return []; }
+  };
+  const marquerAttente = (k) => {
+    const a = lireAttente();
+    if (!a.includes(k)) { a.push(k); store.set(dataKey("mf-attente"), JSON.stringify(a)); }
+  };
+  const retirerAttente = (k) => {
+    store.set(dataKey("mf-attente"), JSON.stringify(lireAttente().filter((x) => x !== k)));
+  };
+  const renvoyerAttente = () => {
+    lireAttente().forEach((k) => {
+      try {
+        const brut = store.get(dataKey(k));
+        if (brut) pushCloud(k, JSON.parse(brut));
+        else retirerAttente(k);
+      } catch (e) {}
+    });
+  };
+
+  const pushCloud = (k, data) => {
+    if (!CLOUD_ACTIF) return;
+    setSync("envoi");
+    cloud.set(dataKey(k), data)
+      .then(() => { retirerAttente(k); setSync("ok"); })
+      .catch(() => {
+        marquerAttente(k);
+        setSync("err");
+        toast("Hors ligne — modification gardée, elle sera envoyée au retour du réseau", false);
+      });
+  };
+
+  // Renvoi automatique dès que la connexion revient
+  useEffect(() => {
+    window.addEventListener("online", renvoyerAttente);
+    return () => window.removeEventListener("online", renvoyerAttente);
+  }, [code]);
+
+  const toast = (msg, ok = true) => {
+    const id = Date.now() + Math.random();
+    setToasts((t) => [...t, { id, msg, ok }]);
+    setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), 2400);
+  };
+
+  const persistCatalogue = (next, msg) => {
+    setCatalogue(next);
+    store.set(dataKey(KEY_CAT), JSON.stringify(next));
+    pushCloud(KEY_CAT, next);
+    if (msg) toast(msg);
+  };
+  const persistHistorique = (next) => {
+    setHistorique(next);
+    store.set(dataKey(KEY_HIST), JSON.stringify(next));
+    pushCloud(KEY_HIST, next);
+    return true;
+  };
+  const persistEntreprise = (next) => {
+    setEntreprise(next);
+    store.set(dataKey(KEY_ENT), JSON.stringify(next));
+    pushCloud(KEY_ENT, next);
+    toast("Informations entreprise enregistrées");
+  };
+  const persistCorbeille = (next) => {
+    setCorbeille(next);
+    store.set(dataKey(KEY_TRASH), JSON.stringify(next));
+    pushCloud(KEY_TRASH, next);
+  };
+  const persistClients = (next) => {
+    setClients(next);
+    store.set(dataKey(KEY_CLI), JSON.stringify(next));
+    pushCloud(KEY_CLI, next);
+  };
+  const persistFactures = (next) => {
+    setFactures(next);
+    store.set(dataKey(KEY_FACT), JSON.stringify(next));
+    pushCloud(KEY_FACT, next);
+  };
+  const persistPacks = (next) => {
+    setPacks(next);
+    store.set(dataKey(KEY_PACKS), JSON.stringify(next));
+    pushCloud(KEY_PACKS, next);
+  };
+  const persistDepenses = (next) => {
+    setDepenses(next);
+    store.set(dataKey(KEY_DEP), JSON.stringify(next));
+    pushCloud(KEY_DEP, next);
+  };
+
+  /* ── Catalogue ── */
+  const ajouterPiece = () => {
+    const prix = parseFloat(String(form.prix).replace(",", "."));
+    if (!form.ref.trim() || !form.designation.trim() || !prix || prix <= 0) return;
+    const coutV = parseFloat(String(form.cout).replace(",", "."));
+    const piece = {
+      ref: form.ref.trim().toUpperCase(),
+      designation: form.designation.trim(),
+      unite: form.unite, prix, categorie: form.categorie,
+    };
+    if (!isNaN(coutV) && coutV > 0) piece.cout = coutV;
+    let next;
+    if (editIndex !== null) {
+      next = catalogue.map((p, i) => (i === editIndex ? piece : p));
+      persistCatalogue(next, "Référence " + piece.ref + " modifiée");
+    } else {
+      if (catalogue.some((p) => p.ref === piece.ref)) {
+        toast("La référence " + piece.ref + " existe déjà", false);
+        return;
+      }
+      next = [...catalogue, piece];
+      persistCatalogue(next, "Référence " + piece.ref + " ajoutée");
+    }
+    setForm({ ref: "", designation: "", unite: form.unite, prix: "", cout: "", categorie: form.categorie });
+    setEditIndex(null);
+  };
+  const supprimerPiece = (i) => persistCatalogue(catalogue.filter((_, idx) => idx !== i), "Pièce supprimée");
+  const toggleFav = (i) => {
+    const next = catalogue.map((p, idx) => (idx === i ? { ...p, fav: !p.fav } : p));
+    persistCatalogue(next);
+  };
+  const editerPiece = (i) => {
+    const p = catalogue[i];
+    setForm({ ref: p.ref, designation: p.designation, unite: p.unite, prix: String(p.prix), cout: p.cout != null ? String(p.cout) : "", categorie: p.categorie || "Divers" });
+    setEditIndex(i);
+  };
+  const chargerExemples = () => {
+    const refs = new Set(catalogue.map((p) => p.ref));
+    const nouveaux = EXEMPLES_PIECES.filter((p) => !refs.has(p.ref));
+    persistCatalogue([...catalogue, ...nouveaux], nouveaux.length + " pièces façade ajoutées");
+  };
+
+  /* ── Devis ── */
+  const ajouterAuDevis = (piece) => {
+    const i = lignes.findIndex((l) => l.ref === piece.ref);
+    if (i !== -1) setLignes(lignes.map((l, idx) => (idx === i ? { ...l, qte: l.qte + 1 } : l)));
+    else setLignes([...lignes, { ...piece, qte: 1 }]);
+  };
+  const setQte = (i, v) => {
+    const q = parseFloat(String(v).replace(",", "."));
+    setLignes(lignes.map((l, idx) => (idx === i ? { ...l, qte: isNaN(q) ? 0 : q } : l)));
+  };
+  const retirerLigne = (i) => setLignes(lignes.filter((_, idx) => idx !== i));
+  const resetDevis = () => {
+    setLignes([]); setClient(""); setClientId(null); setChantier(""); setRemise(0); setRemiseType("pct");
+    setDevisId(null); setStatut("brouillon"); setSignature(null); setSigneLe(null); setSignataire("");
+    setDateDebut(""); setDateFin(""); setNotes("");
+    setTvaTaux(parseFloat(entreprise.tvaDefaut) || 10);
+    try { store.set(dataKey("mf-brouillon"), ""); } catch (e) {}
+  };
+
+  const numeroDevis = (id) => "DE-" + new Date().getFullYear() + "-" + String(id).padStart(3, "0");
+
+  const enregistrerDevis = (extra) => {
+    const x = extra || {};
+    const lgn = x.lignes || lignes;
+    if (lgn.length === 0) return;
+    const totaux = calcTotaux(lgn, remise, tvaTaux, remiseType);
+    const champs = {
+      client, clientId, chantier, lignes: lgn, tvaTaux, remise, remiseType, ttc: totaux.ttc,
+      dateDebut, dateFin, notes,
+      statut: x.statut !== undefined ? x.statut : statut,
+      signature: x.signature !== undefined ? x.signature : signature,
+      signeLe: x.signeLe !== undefined ? x.signeLe : signeLe,
+      signataire: x.signataire !== undefined ? x.signataire : signataire,
+    };
+    let next, msg;
+    if (devisId !== null) {
+      next = historique.map((d) => (d.id === devisId ? { ...d, ...champs, dateModif: new Date().toISOString() } : d));
+      msg = "Devis " + numeroDevis(devisId) + " mis à jour";
+    } else {
+      const id = Math.max(0, ...historique.map((d) => d.id), ...corbeille.map((d) => d.id)) + 1;
+      next = [{ id, numero: numeroDevis(id), date: new Date().toISOString(), ...champs }, ...historique];
+      setDevisId(id);
+      msg = "Devis " + numeroDevis(id) + " enregistré";
+    }
+    if (persistHistorique(next)) toast(x.msg || msg);
+  };
+
+  const chargerDevis = (d) => {
+    setClient(d.client); setClientId(d.clientId || null); setChantier(d.chantier); setLignes(d.lignes);
+    setTvaTaux(d.tvaTaux); setRemise(d.remise || 0); setRemiseType(d.remiseType || "pct"); setDevisId(d.id);
+    setStatut(d.statut || "brouillon"); setSignature(d.signature || null); setSigneLe(d.signeLe || null);
+    setSignataire(d.signataire || ""); setDateDebut(d.dateDebut || ""); setDateFin(d.dateFin || ""); setNotes(d.notes || "");
+    setFicheClient(null);
+    setTab("devis");
+  };
+  const dupliquerDevis = (d) => {
+    setClient(d.client); setClientId(d.clientId || null); setChantier((d.chantier || "") + " (copie)"); setLignes(d.lignes);
+    setTvaTaux(d.tvaTaux); setRemise(d.remise || 0); setRemiseType(d.remiseType || "pct"); setDevisId(null);
+    setStatut("brouillon"); setSignature(null); setSigneLe(null); setSignataire("");
+    setDateDebut(d.dateDebut || ""); setDateFin(d.dateFin || ""); setNotes(d.notes || "");
+    setTab("devis");
+    toast("Devis dupliqué — à enregistrer");
+  };
+
+  const changerStatut = (s) => {
+    setStatut(s);
+    if (devisId !== null) {
+      persistHistorique(historique.map((d) => (d.id === devisId ? { ...d, statut: s } : d)));
+      toast("Statut : " + statutInfo(s).l);
+    }
+  };
+
+  /* ── Signature ── */
+  const validerSignature = (dataUrl, nom) => {
+    const quand = new Date().toISOString();
+    setSignature(dataUrl); setSigneLe(quand); setStatut("accepte"); setSignOpen(false); setSignataire(nom || "");
+    enregistrerDevis({ signature: dataUrl, signeLe: quand, statut: "accepte", signataire: nom || "", msg: "Devis signé et marqué Accepté ✓" });
+  };
+
+  /* ── Packs ── */
+  const appliquerPack = (p) => {
+    let next = [...lignes];
+    p.lignes.forEach((pl) => {
+      const i = next.findIndex((l) => l.ref === pl.ref);
+      if (i !== -1) next[i] = { ...next[i], qte: next[i].qte + pl.qte };
+      else next.push({ ...pl });
+    });
+    setLignes(next);
+    toast("Pack « " + p.nom + " » ajouté au devis");
+  };
+  const creerPack = (nom) => {
+    if (!nom.trim() || lignes.length === 0) return;
+    const id = Math.max(0, ...packs.map((p) => p.id)) + 1;
+    persistPacks([...packs, { id, nom: nom.trim(), lignes: lignes.map((l) => ({ ref: l.ref, designation: l.designation, unite: l.unite, prix: l.prix, cout: l.cout, categorie: l.categorie, qte: l.qte })) }]);
+    setPackOpen(false);
+    toast("Pack « " + nom.trim() + " » enregistré");
+  };
+  const supprimerPack = (p) => {
+    setConfirm({
+      titre: "Supprimer ce pack ?",
+      message: "Le pack « " + p.nom + " » (" + p.lignes.length + " lignes) sera supprimé. Les devis existants ne sont pas touchés.",
+      label: "Supprimer",
+      onConfirm: () => { persistPacks(packs.filter((x) => x.id !== p.id)); toast("Pack supprimé"); },
+    });
+  };
+
+  /* ── Réordonner les lignes ── */
+  const deplacerLigne = (i, dir) => {
+    const j = i + dir;
+    if (j < 0 || j >= lignes.length) return;
+    const next = [...lignes];
+    [next[i], next[j]] = [next[j], next[i]];
+    setLignes(next);
+  };
+
+  /* ── Sauvegarde automatique du devis en cours ── */
+  useEffect(() => {
+    if (CLOUD_ACTIF && !code) return;
+    try {
+      store.set(dataKey("mf-brouillon"), JSON.stringify({
+        devisId, client, clientId, chantier, lignes, tvaTaux, remise, remiseType,
+        statut, dateDebut, dateFin, notes, signature, signeLe, signataire,
+      }));
+    } catch (e) {}
+  }, [devisId, client, clientId, chantier, lignes, tvaTaux, remise, remiseType, statut, dateDebut, dateFin, notes, signature, signeLe, signataire]);
+
+  /* ── Paiements ── */
+  const enRetardF = (f) => f.type !== "avoir" && f.paiement !== "payee" && (Date.now() - new Date(f.date).getTime()) > 30 * 86400000;
+  const marquerPaiement = (f, payee) => {
+    persistFactures(factures.map((x) => (x.id === f.id ? { ...x, paiement: payee ? "payee" : "attente", regleLe: payee ? new Date().toISOString() : null } : x)));
+    toast(payee ? "Facture " + f.numero + " marquée payée ✓" : "Facture " + f.numero + " repassée en attente");
+  };
+  const relancerFacture = (f) => {
+    const c = clients.find((x) => (f.clientId && x.id === f.clientId) || (x.nom && f.client && x.nom.toLowerCase() === f.client.toLowerCase()));
+    const msg = "Bonjour" + (f.client ? " " + f.client : "") + ", sauf erreur de notre part, la facture " + f.numero + " de " + eur(f.ttc)
+      + (f.chantier ? " (chantier : " + f.chantier + ")" : "") + ", émise le " + new Date(f.date).toLocaleDateString("fr-FR")
+      + ", reste en attente de règlement. N'hésitez pas à nous contacter si besoin. "
+      + (entreprise.nom || "") + (entreprise.telephone ? " — " + entreprise.telephone : "");
+    const tel = ((c && c.tel) || "").replace(/\D/g, "");
+    const intl = tel.startsWith("0") ? "33" + tel.slice(1) : tel;
+    if (intl.length >= 10) {
+      window.open("https://wa.me/" + intl + "?text=" + encodeURIComponent(msg), "_blank");
+    } else if (navigator.share) {
+      navigator.share({ text: msg }).catch(() => {});
+    } else {
+      try { navigator.clipboard.writeText(msg); toast("Message de relance copié — collez-le dans WhatsApp ou un mail"); } catch (e) {}
+    }
+  };
+
+  /* ── Dépenses ── */
+  const ajouterDepense = () => {
+    const m = parseFloat(String(depForm.montant).replace(",", "."));
+    if (isNaN(m) || m <= 0) { toast("Indiquez le montant TTC du ticket", false); return; }
+    const id = Math.max(0, ...depenses.map((d) => d.id)) + 1;
+    persistDepenses([{
+      id, date: depForm.date || new Date().toISOString().slice(0, 10),
+      fournisseur: depForm.fournisseur.trim(), categorie: depForm.categorie,
+      montant: m, photo: depForm.photo || "", transmis: false,
+    }, ...depenses]);
+    setDepForm({ fournisseur: "", montant: "", categorie: depForm.categorie, date: new Date().toISOString().slice(0, 10), photo: "" });
+    toast("Dépense enregistrée 📎");
+  };
+  const supprimerDepense = (d) => {
+    setConfirm({
+      titre: "Supprimer cette dépense ?",
+      message: (d.fournisseur || "Dépense") + " — " + eur(d.montant) + " du " + new Date(d.date + "T00:00:00").toLocaleDateString("fr-FR") + ". Cette action est définitive.",
+      label: "Supprimer",
+      onConfirm: () => { persistDepenses(depenses.filter((x) => x.id !== d.id)); toast("Dépense supprimée"); },
+    });
+  };
+  const chargerPhotoDepense = (file) => {
+    if (!file) return;
+    compressPhoto(file)
+      .then((data) => setDepForm((f) => ({ ...f, photo: data })))
+      .catch(() => toast("Photo illisible", false));
+  };
+  const envoyerComptable = async (moisKey, items, label) => {
+    if (!window.jspdf) { toast("Générateur PDF indisponible", false); return; }
+    try {
+      const doc = await genererPdfDepenses(label, items, entreprise);
+      const r = await partagerPdf(doc, "depenses-" + moisKey + ".pdf", "Dépenses " + label + " — " + (entreprise.nom || ""));
+      if (r === "annule") return;
+      if (r === "telecharge") toast("PDF téléchargé — envoyez-le à votre comptable");
+      setConfirm({
+        titre: "Marquer " + label + " comme transmis ?",
+        message: "Les photos de ce mois seront retirées de l'application pour libérer de l'espace. Les montants, dates et fournisseurs restent visibles.",
+        label: "Oui, marquer transmis",
+        onConfirm: () => {
+          persistDepenses(depenses.map((d) => (items.some((i) => i.id === d.id) ? { ...d, photo: "", transmis: true } : d)));
+          toast(label + " marqué transmis ✓");
+        },
+      });
+    } catch (e) { toast("Impossible de générer le PDF", false); }
+  };
+
+  /* ── Relance ── */
+  const aRelancer = (d) => d.statut === "envoye" && (Date.now() - new Date(d.dateModif || d.date).getTime()) > 7 * 86400000;
+
+  /* ── Clients ── */
+  const ajouterClient = () => {
+    if (!cliForm.nom.trim()) return;
+    const c = { nom: cliForm.nom.trim(), tel: cliForm.tel.trim(), adresse: cliForm.adresse.trim() };
+    let next;
+    if (cliEdit !== null) {
+      next = clients.map((x) => (x.id === cliEdit ? { ...x, ...c } : x));
+      toast("Client " + c.nom + " modifié");
+    } else {
+      const id = Math.max(0, ...clients.map((x) => x.id)) + 1;
+      next = [...clients, { id, ...c }];
+      toast("Client " + c.nom + " ajouté au carnet");
+    }
+    persistClients(next);
+    setCliForm({ nom: "", tel: "", adresse: "" });
+    setCliEdit(null);
+  };
+  const supprimerClient = (c) => {
+    setConfirm({
+      titre: "Supprimer ce client ?",
+      message: c.nom + " sera retiré du carnet. Ses devis existants ne seront pas supprimés.",
+      label: "Supprimer",
+      onConfirm: () => { persistClients(clients.filter((x) => x.id !== c.id)); toast("Client supprimé"); },
+    });
+  };
+  const nouveauDevisPour = (c) => {
+    resetDevis();
+    setClient(c.nom); setClientId(c.id);
+    if (c.adresse) setChantier(c.adresse);
+    setTab("devis");
+  };
+  const choisirClient = (nom) => {
+    setClient(nom);
+    const m = clients.find((c) => c.nom === nom);
+    setClientId(m ? m.id : null);
+    if (m && m.adresse && !chantier) setChantier(m.adresse);
+  };
+  const devisDuClient = (c) => historique.filter((d) => d.clientId === c.id || (d.client && d.client.trim().toLowerCase() === c.nom.trim().toLowerCase()));
+
+  /* ── Factures ── */
+  const numeroFacture = (id) => "FA-" + new Date().getFullYear() + "-" + String(id).padStart(3, "0");
+
+  const creerFacture = (d, type) => {
+    const t = calcTotaux(d.lignes, d.remise || 0, d.tvaTaux, d.remiseType);
+    const pct = parseFloat(entreprise.acompte) || 30;
+    const acomptesHT = factures.filter((f) => f.devisId === d.id && f.type === "acompte").reduce((s, f) => s + f.ht, 0);
+    let lgn, rem = 0;
+    if (type === "acompte") {
+      lgn = [{ ref: "ACPT", designation: "Acompte de " + pct + " % sur devis " + d.numero + (d.chantier ? " — " + d.chantier : ""), qte: 1, unite: "forfait", prix: +(t.htApresRemise * pct / 100).toFixed(2) }];
+    } else if (type === "solde") {
+      lgn = [{ ref: "TRVX", designation: "Travaux selon devis " + d.numero + (d.chantier ? " — " + d.chantier : ""), qte: 1, unite: "forfait", prix: +t.htApresRemise.toFixed(2) }];
+      if (acomptesHT > 0) lgn.push({ ref: "ACPT", designation: "À déduire : acompte(s) déjà facturé(s)", qte: 1, unite: "forfait", prix: -+acomptesHT.toFixed(2) });
+    } else if (type === "avoir") {
+      const facHT = factures.filter((f) => f.devisId === d.id && f.type !== "avoir").reduce((s, f) => s + f.ht, 0);
+      lgn = [{ ref: "AVR", designation: "Avoir — annulation des sommes facturées sur le devis " + d.numero, qte: 1, unite: "forfait", prix: -+facHT.toFixed(2) }];
+    } else {
+      lgn = d.lignes; rem = d.remise || 0;
+    }
+    const remType = type === "totale" ? (d.remiseType || "pct") : "pct";
+    const tt = calcTotaux(lgn, rem, d.tvaTaux, remType);
+    const id = Math.max(0, ...factures.map((f) => f.id)) + 1;
+    const f = {
+      id, numero: numeroFacture(id), date: new Date().toISOString(),
+      devisId: d.id, devisNumero: d.numero, client: d.client, clientId: d.clientId || null, chantier: d.chantier,
+      type, lignes: lgn, remise: rem, remiseType: remType, tvaTaux: d.tvaTaux,
+      ht: tt.htApresRemise, tva: tt.tva, ttc: tt.ttc,
+      paiement: "attente", regleLe: null,
+    };
+    persistFactures([f, ...factures]);
+    setFactModal(null);
+    setFactureVue(f);
+    toast("Facture " + f.numero + " créée");
+  };
+
+  const supprimerFacture = (f) => {
+    setConfirm({
+      titre: "Supprimer cette facture ?",
+      message: "La facture " + f.numero + " sera supprimée définitivement. Attention : la loi impose de conserver les factures émises — ne supprimez que les erreurs.",
+      label: "Supprimer",
+      onConfirm: () => { persistFactures(factures.filter((x) => x.id !== f.id)); toast("Facture supprimée"); },
+    });
+  };
+
+  /* ── Export comptable CSV ── */
+  const telechargerCSV = (nom, contenu) => {
+    const blob = new Blob(["\ufeff" + contenu], { type: "text/csv;charset=utf-8" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = nom;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  };
+  const csvL = (arr) => arr.map((v) => '"' + String(v == null ? "" : v).replace(/"/g, '""') + '"').join(";");
+  const nEur = (n) => (n || 0).toFixed(2).replace(".", ",");
+  const exporterFacturesCSV = () => {
+    const out = [csvL(["Numéro", "Date", "Type", "Client", "Chantier", "Réf devis", "Total HT", "Taux TVA", "TVA", "Total TTC"])];
+    [...factures].sort((a, b) => a.id - b.id).forEach((f) =>
+      out.push(csvL([f.numero, new Date(f.date).toLocaleDateString("fr-FR"), TYPES_FACT[f.type] || f.type, f.client, f.chantier, f.devisNumero, nEur(f.ht), f.tvaTaux + " %", nEur(f.tva), nEur(f.ttc)])));
+    telechargerCSV("factures-" + new Date().getFullYear() + ".csv", out.join("\n"));
+    toast(factures.length + " facture" + (factures.length > 1 ? "s" : "") + " exportée(s) en CSV");
+  };
+  const exporterDevisCSV = () => {
+    const out = [csvL(["Numéro", "Date", "Client", "Chantier", "Statut", "Total TTC"])];
+    [...historique].sort((a, b) => a.id - b.id).forEach((d) =>
+      out.push(csvL([d.numero, new Date(d.date).toLocaleDateString("fr-FR"), d.client, d.chantier, statutInfo(d.statut || "brouillon").l, nEur(d.ttc)])));
+    telechargerCSV("devis-" + new Date().getFullYear() + ".csv", out.join("\n"));
+    toast(historique.length + " devis exporté(s) en CSV");
+  };
+
+  /* ── Partage ── */
+  const acomptePct = parseFloat(entreprise.acompte) || 0;
+
+  const construirePdfDevis = async () => {
+    const t = calcTotaux(lignes, remise, tvaTaux, remiseType);
+    const acpt = acomptePct > 0 ? t.ttc * acomptePct / 100 : 0;
+    return await genererPdf({
+      type: "devis",
+      titre: "DEVIS",
+      numero: devisId !== null ? numeroDevis(devisId) : "",
+      sousTitre: ["Émis le " + today, "Validité 30 jours"],
+      ent: entreprise,
+      client, chantier, lignes, remise, tvaTaux,
+      remiseLabel: remise > 0 ? libRemise(remise, remiseType) : "",
+      infos: (dateDebut || dateFin) ? [{ l: "Travaux", v: texteDates(dateDebut, dateFin) }] : [],
+      totaux: t,
+      acompteTxt: acpt > 0 ? "dont acompte à la commande (" + acomptePct + " %) : " + eur(acpt).replace(/[\u202F\u00A0]/g, " ") : "",
+      resteTxt: acpt > 0 ? "reste à payer en fin de chantier : " + eur(t.ttc - acpt).replace(/[\u202F\u00A0]/g, " ") : "",
+      conditions: "Devis valable 30 jours à compter de la date d'émission."
+        + (entreprise.acompte ? " Acompte de " + entreprise.acompte + " % à la commande." : "")
+        + " Prix fourniture et pose, hors imprévus découverts en cours de chantier."
+        + (entreprise.decennale ? " Assurance décennale : " + entreprise.decennale + "." : ""),
+      signature,
+      signeTxt: signeLe ? (signataire ? "par " + signataire + " " : "") + "le " + new Date(signeLe).toLocaleDateString("fr-FR") + " à " + new Date(signeLe).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }) : "",
+    });
+  };
+
+  const partagerDevis = async () => {
+    if (lignes.length === 0) return;
+    if (!window.jspdf) { toast("Générateur PDF indisponible — vérifiez la connexion", false); return; }
+    const { ttc: t } = calcTotaux(lignes, remise, tvaTaux, remiseType);
+    const acpt = acomptePct > 0 ? t * acomptePct / 100 : 0;
+    const txt = "Bonjour" + (client ? " " + client : "") + ", voici votre devis"
+      + (devisId !== null ? " " + numeroDevis(devisId) : "") + " : " + eur(t) + " TTC"
+      + (acpt > 0 ? " (acompte " + eur(acpt) + ")" : "") + ". "
+      + (entreprise.nom || "") + (entreprise.telephone ? " — " + entreprise.telephone : "");
+    try {
+      const doc = await construirePdfDevis();
+      const nom = (devisId !== null ? numeroDevis(devisId) : "devis") + (client ? "-" + client.replace(/[^a-zA-Z0-9]+/g, "-") : "") + ".pdf";
+      const r = await partagerPdf(doc, nom, txt);
+      if (r === "telecharge") toast("PDF téléchargé — joignez-le à votre message");
+    } catch (e) {
+      toast("Impossible de générer le PDF", false);
+    }
+  };
+  const supprimerDevis = (id) => {
+    const d = historique.find((x) => x.id === id);
+    if (!d) return;
+    setConfirm({
+      titre: "Supprimer ce devis ?",
+      message: "Le devis " + d.numero + (d.client ? " (" + d.client + ")" : "") + " sera déplacé dans la corbeille. Vous pourrez le restaurer pendant " + JOURS_CORBEILLE + " jours.",
+      label: "Supprimer",
+      onConfirm: () => {
+        persistHistorique(historique.filter((x) => x.id !== id));
+        persistCorbeille([{ ...d, suppr: new Date().toISOString() }, ...corbeille]);
+        if (devisId === id) resetDevis();
+        toast("Devis " + d.numero + " déplacé dans la corbeille");
+      },
+    });
+  };
+
+  const restaurerDevis = (id) => {
+    const d = corbeille.find((x) => x.id === id);
+    if (!d) return;
+    const { suppr, ...reste } = d;
+    persistCorbeille(corbeille.filter((x) => x.id !== id));
+    persistHistorique([reste, ...historique].sort((a, b) => b.id - a.id));
+    toast("Devis " + d.numero + " restauré");
+  };
+
+  const supprimerDefinitif = (id) => {
+    const d = corbeille.find((x) => x.id === id);
+    if (!d) return;
+    setConfirm({
+      titre: "Supprimer définitivement ?",
+      message: "Le devis " + d.numero + " sera supprimé pour de bon. Cette action est irréversible.",
+      label: "Supprimer définitivement",
+      onConfirm: () => {
+        persistCorbeille(corbeille.filter((x) => x.id !== id));
+        toast("Devis " + d.numero + " supprimé définitivement");
+      },
+    });
+  };
+
+  const viderCorbeille = () => {
+    setConfirm({
+      titre: "Vider la corbeille ?",
+      message: corbeille.length + " devis seront supprimés pour de bon. Cette action est irréversible.",
+      label: "Vider la corbeille",
+      onConfirm: () => {
+        persistCorbeille([]);
+        toast("Corbeille vidée");
+      },
+    });
+  };
+
+  const { totalHT, montantRemise, htApresRemise, tva, ttc } = calcTotaux(lignes, remise, tvaTaux, remiseType);
+  const caTotal = historique.reduce((s, d) => s + (d.ttc || 0), 0);
+  const caSigne = historique.filter((d) => d.statut === "accepte").reduce((s, d) => s + (d.ttc || 0), 0);
+  const nbParStatut = STATUTS.reduce((o, s) => ({ ...o, [s.id]: historique.filter((d) => (d.statut || "brouillon") === s.id).length }), {});
+  const nbDecides = (nbParStatut.accepte || 0) + (nbParStatut.refuse || 0);
+  const resteAEncaisser = factures.filter((f) => f.paiement !== "payee").reduce((s, f) => s + (f.ttc || 0), 0);
+  const nbRetards = factures.filter(enRetardF).length;
+  const tauxTxt = nbDecides > 0 ? Math.round((nbParStatut.accepte / nbDecides) * 100) + " %" : "—";
+  const histFiltre = historique.filter((d) => {
+    if (filtreHist !== "tous" && (d.statut || "brouillon") !== filtreHist) return false;
+    if (!searchHist.trim()) return true;
+    const q = searchHist.toLowerCase();
+    return [d.numero, d.client, d.chantier, new Date(d.date).toLocaleDateString("fr-FR")]
+      .some((v) => v && String(v).toLowerCase().includes(q));
+  });
+  const acompteMontant = acomptePct > 0 ? ttc * acomptePct / 100 : 0;
+  const aDesCouts = lignes.some((l) => typeof l.cout === "number" && l.cout > 0);
+  const margeDevis = aDesCouts
+    ? lignes.reduce((s, l) => s + l.qte * (l.prix - (typeof l.cout === "number" && l.cout > 0 ? l.cout : l.prix)), 0) - montantRemise
+    : null;
+  const eur = (n) => n.toLocaleString("fr-FR", { style: "currency", currency: "EUR", minimumFractionDigits: 2 });
+  const eur0 = (n) => n.toLocaleString("fr-FR", { style: "currency", currency: "EUR", maximumFractionDigits: 0 });
+
+  const filtrer = (search, cat) =>
+    catalogue.filter(
+      (p) =>
+        (cat === "Toutes" || (cat === "favoris" ? !!p.fav : (p.categorie || "Divers") === cat)) &&
+        (p.ref.toLowerCase().includes(search.toLowerCase()) ||
+          p.designation.toLowerCase().includes(search.toLowerCase()))
+    ).sort((a, b) => (b.fav ? 1 : 0) - (a.fav ? 1 : 0));
+  const catFiltre = filtrer(searchCat, filtreCatalogue);
+  const devisFiltre = filtrer(searchDevis, filtreDevis);
+  const catsPresentes = ["Toutes", ...(catalogue.some((p) => p.fav) ? ["favoris"] : []), ...CATEGORIES.filter((c) => catalogue.some((p) => (p.categorie || "Divers") === c))];
+  const today = new Date().toLocaleDateString("fr-FR");
+
+  // Écran de code d'accès (synchro activée + pas encore de code sur cet appareil)
+  if (CLOUD_ACTIF && !code) {
+    return <EcranCode onValider={(c) => { store.set("mf-code", c); setCode(c); }} />;
+  }
+
+  // Vue facture plein écran (imprimable)
+  if (factureVue) {
+    return <FactureDoc f={factureVue} ent={entreprise} eur={eur} onBack={() => setFactureVue(null)} />;
+  }
+
+  return (
+    <div style={{ minHeight: "100vh" }}>
+      {/* ── Barre supérieure ── */}
+      <div className="no-print" style={{ background: C.card, borderBottom: "1px solid " + C.line }}>
+        <div style={{ maxWidth: 1060, margin: "0 auto", padding: "0 24px" }}>
+          <div className="topRow" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", height: 62, gap: 16, flexWrap: "wrap" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 11 }}>
+              {entreprise.logo ? (
+                <img src={entreprise.logo} alt="Logo" style={{ height: 38, maxWidth: 120, objectFit: "contain", borderRadius: 8, flexShrink: 0 }} />
+              ) : (
+                <div style={{ width: 30, height: 30, background: C.ink, borderRadius: 7, position: "relative", flexShrink: 0 }}>
+                  <div style={{ position: "absolute", right: 4, bottom: 4, width: 9, height: 9, background: C.accent, borderRadius: 2 }} />
+                </div>
+              )}
+              <div>
+                <div style={{ fontFamily: "'Archivo',sans-serif", fontWeight: 800, fontSize: 16, letterSpacing: "0.01em", color: C.ink, lineHeight: 1.1 }}>
+                  {entreprise.nom || "Marsa Façade"}
+                </div>
+                <div style={{ fontSize: 11, color: C.muted }}>{entreprise.activite || "Devis & catalogue"}</div>
+              </div>
+              <SyncBadge etat={sync} />
+            </div>
+            <div className="statsRow" style={{ display: "flex", gap: 22 }}>
+              <TopStat label="Devis" value={historique.length} />
+              <TopStat label="Devisé" value={eur0(caTotal)} />
+              <TopStat label="Signé" value={eur0(caSigne)} accent />
+              <TopStat label="Taux d'accept." value={tauxTxt} />
+              {factures.length > 0 && <TopStat label="À encaisser" value={eur0(resteAEncaisser)} accent />}
+            </div>
+          </div>
+          <nav className="topNav" style={{ display: "flex", gap: 26 }}>
+            <NavTab active={tab === "devis"} onClick={() => setTab("devis")} label="Devis" />
+            <NavTab active={tab === "clients"} onClick={() => setTab("clients")} label="Clients" />
+            <NavTab active={tab === "catalogue"} onClick={() => setTab("catalogue")} label="Catalogue" />
+            <NavTab active={tab === "historique"} onClick={() => setTab("historique")} label="Historique" />
+            <NavTab active={tab === "depenses"} onClick={() => setTab("depenses")} label="Dépenses" />
+            <NavTab active={tab === "reglages"} onClick={() => setTab("reglages")} label="Réglages" />
+          </nav>
+        </div>
+        <div style={{ height: 3, background: "linear-gradient(90deg, #16181D 0%, #16181D 55%, #E08700 55%, #E08700 100%)" }} />
+      </div>
+
+      <div className="pageWrap" style={{ maxWidth: 1060, margin: "0 auto", padding: "26px 24px 70px" }}>
+
+        {/* ════════ CATALOGUE ════════ */}
+        {tab === "catalogue" && (
+          <div className="fade">
+            <section style={cardStyle}>
+              <h2 style={h2Style}>{editIndex !== null ? "Modifier la pièce" : "Nouvelle pièce"}</h2>
+              <div className="formGrid" style={{ display: "grid", gridTemplateColumns: "104px 1fr 148px 76px 96px 96px auto", gap: 12, alignItems: "end" }}>
+                <Field label="Référence">
+                  <input style={fieldStyle} value={form.ref} placeholder="RAV-001"
+                    onChange={(e) => setForm({ ...form, ref: e.target.value })} />
+                </Field>
+                <Field label="Désignation">
+                  <input style={fieldStyle} value={form.designation} placeholder="Enduit monocouche gratté"
+                    onChange={(e) => setForm({ ...form, designation: e.target.value })}
+                    onKeyDown={(e) => e.key === "Enter" && ajouterPiece()} />
+                </Field>
+                <Field label="Catégorie">
+                  <select style={fieldStyle} value={form.categorie} onChange={(e) => setForm({ ...form, categorie: e.target.value })}>
+                    {CATEGORIES.map((c) => <option key={c}>{c}</option>)}
+                  </select>
+                </Field>
+                <Field label="Unité">
+                  <select style={fieldStyle} value={form.unite} onChange={(e) => setForm({ ...form, unite: e.target.value })}>
+                    {UNITES.map((u) => <option key={u}>{u}</option>)}
+                  </select>
+                </Field>
+                <Field label="Prix HT (€)">
+                  <input style={{ ...fieldStyle, textAlign: "right" }} className="num" value={form.prix} placeholder="0,00" inputMode="decimal"
+                    onChange={(e) => setForm({ ...form, prix: e.target.value })}
+                    onKeyDown={(e) => e.key === "Enter" && ajouterPiece()} />
+                </Field>
+                <Field label="Coût HT (opt.)">
+                  <input style={{ ...fieldStyle, textAlign: "right" }} className="num" value={form.cout} placeholder="—" inputMode="decimal"
+                    title="Votre coût interne (fourniture + main d'œuvre). Sert au calcul de marge, jamais visible sur le devis."
+                    onChange={(e) => setForm({ ...form, cout: e.target.value })}
+                    onKeyDown={(e) => e.key === "Enter" && ajouterPiece()} />
+                </Field>
+                <button className="btnP" onClick={ajouterPiece} style={btnPrimary}>
+                  <IcPlus size={14} /> {editIndex !== null ? "Enregistrer" : "Ajouter"}
+                </button>
+              </div>
+              {editIndex !== null && (
+                <button className="btnG" style={{ ...btnGhost, marginTop: 12 }}
+                  onClick={() => { setEditIndex(null); setForm({ ref: "", designation: "", unite: "m²", prix: "", cout: "", categorie: "Ravalement" }); }}>
+                  Annuler
+                </button>
+              )}
+            </section>
+
+            <section style={{ ...cardStyle, marginTop: 14, padding: 0 }}>
+              <div style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap", padding: "16px 20px 12px" }}>
+                <h2 style={{ ...h2Style, margin: 0, flex: 1 }}>Catalogue <span style={{ color: C.muted, fontWeight: 500 }}>· {catalogue.length}</span></h2>
+                <SearchInput value={searchCat} onChange={setSearchCat} />
+              </div>
+              {catalogue.length > 0 && (
+                <div style={{ display: "flex", gap: 6, flexWrap: "wrap", padding: "0 20px 14px" }}>
+                  {catsPresentes.map((c) => (
+                    <Chip key={c} active={filtreCatalogue === c} onClick={() => setFiltreCatalogue(c)} cat={c} />
+                  ))}
+                </div>
+              )}
+              {catalogue.length === 0 ? (
+                <Empty
+                  icon={<IcBox size={26} color={C.faint} />}
+                  title="Créez votre catalogue"
+                  text="Ajoutez vos prestations avec le formulaire ci-dessus : vos références, vos désignations, vos prix. C'est votre catalogue, il se construit une fois et sert pour tous les devis."
+                  action={
+                    <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 10 }}>
+                      <button className="btnP" style={btnPrimary}
+                        onClick={() => { const el = document.querySelector('input[placeholder="RAV-001"]'); if (el) el.focus(); }}>
+                        <IcPlus size={14} /> Ajouter ma première prestation
+                      </button>
+                      <button className="btnG" style={{ ...btnGhost, minHeight: 32, padding: "0 12px", fontSize: 12, color: C.muted, border: "1px dashed " + C.line }}
+                        onClick={chargerExemples}
+                        title="12 pièces génériques de façadier avec des prix indicatifs — à adapter ou supprimer, c'est juste pour voir comment ça marche">
+                        Voir un exemple (12 pièces génériques, modifiables et supprimables)
+                      </button>
+                    </div>
+                  }
+                />
+              ) : catFiltre.length === 0 ? (
+                <p style={{ color: C.muted, padding: "8px 20px 20px" }}>Aucune pièce ne correspond à cette recherche.</p>
+              ) : (
+                <table className="tCards" style={tableStyle}>
+                  <thead>
+                    <tr>
+                      <th style={{ ...th, paddingLeft: 20 }}>Réf</th>
+                      <th style={th}>Désignation</th>
+                      <th style={th}>Catégorie</th>
+                      <th style={th}>Unité</th>
+                      <th style={{ ...th, textAlign: "right" }}>Prix HT</th>
+                      <th style={{ ...th, width: 84 }}></th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {catFiltre.map((p) => {
+                      const realIndex = catalogue.indexOf(p);
+                      return (
+                        <tr key={p.ref} className="rowH" style={{ borderTop: "1px solid " + C.lineSoft }}>
+                          <td className="cRef" style={{ ...td, paddingLeft: 20 }}><RefTag refCode={p.ref} /></td>
+                          <td className="cName" style={{ ...td, fontWeight: 500, color: C.ink }}>{p.designation}</td>
+                          <td className="cInline" data-l="" style={td}><CatDot cat={p.categorie || "Divers"} /></td>
+                          <td className="cInline" data-l="Unité" style={{ ...td, color: C.muted }}>{p.unite}</td>
+                          <td className="num cTotal" data-l="Prix HT" style={{ ...td, textAlign: "right", fontWeight: 600, color: C.ink }}>{eur(p.prix)}</td>
+                          <td className="cActions" style={{ ...td, textAlign: "right", whiteSpace: "nowrap", paddingRight: 14 }}>
+                            <button className="btnIc" style={{ ...btnIcon, color: p.fav ? "#E08700" : "#C9C6BF", fontSize: 15 }} title={p.fav ? "Retirer des favoris" : "Mettre en favori"} onClick={() => toggleFav(realIndex)}>{p.fav ? "★" : "☆"}</button>
+                            <button className="btnIc" style={btnIcon} title="Modifier" onClick={() => editerPiece(realIndex)}><IcEdit size={14} /></button>
+                            <button className="btnIc" style={btnIcon} title="Supprimer" onClick={() => supprimerPiece(realIndex)}><IcTrash size={14} /></button>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              )}
+            </section>
+          </div>
+        )}
+
+        {/* ════════ DEVIS ════════ */}
+        {tab === "devis" && (
+          <div className="fade devisGrid" style={{ display: "grid", gridTemplateColumns: "320px 1fr", gap: 16, alignItems: "start" }}>
+            <aside className="no-print pickerCard" style={{ ...cardStyle, position: "sticky", top: 14, padding: 16 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 10 }}>
+                <h2 style={{ ...h2Style, fontSize: 13, margin: 0, flex: 1 }}>Catalogue</h2>
+                <button className="btnG" style={{ ...btnGhost, minHeight: 30, padding: "0 10px", fontSize: 12 }}
+                  disabled={lignes.length === 0} title="Enregistrer les lignes du devis en cours comme pack réutilisable"
+                  onClick={() => setPackOpen(true)}>
+                  + Pack
+                </button>
+              </div>
+              {packs.length > 0 && (
+                <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 10 }}>
+                  {packs.map((p) => (
+                    <span key={p.id} className="chipB" onClick={() => appliquerPack(p)} style={{
+                      display: "inline-flex", alignItems: "center", gap: 6, cursor: "pointer",
+                      background: C.accentSoft, color: "#8A5A00", border: "1px solid #F0D9B0",
+                      borderRadius: 99, padding: "4px 6px 4px 11px", fontSize: 12, fontWeight: 600,
+                    }}>
+                      📦 {p.nom}
+                      <button title="Supprimer le pack" onClick={(e) => { e.stopPropagation(); supprimerPack(p); }}
+                        style={{ background: "none", border: "none", cursor: "pointer", color: "#B08A3E", fontSize: 12, padding: "0 3px", lineHeight: 1 }}>✕</button>
+                    </span>
+                  ))}
+                </div>
+              )}
+              <SearchInput value={searchDevis} onChange={setSearchDevis} full />
+              {catalogue.length > 0 && (
+                <div style={{ display: "flex", gap: 5, flexWrap: "wrap", margin: "10px 0" }}>
+                  {catsPresentes.map((c) => (
+                    <Chip key={c} small active={filtreDevis === c} onClick={() => setFiltreDevis(c)} cat={c} />
+                  ))}
+                </div>
+              )}
+              <div className="pickerList" style={{ maxHeight: 420, overflowY: "auto", display: "flex", flexDirection: "column", gap: 6, marginTop: 4 }}>
+                {catalogue.length === 0 ? (
+                  <div style={{ textAlign: "center", padding: "16px 6px" }}>
+                    <p style={{ color: C.muted, fontSize: 13, margin: "0 0 12px" }}>Le catalogue est vide.</p>
+                    <button className="btnG" style={btnGhost} onClick={() => setTab("catalogue")}>Ouvrir le catalogue</button>
+                  </div>
+                ) : devisFiltre.length === 0 ? (
+                  <p style={{ color: C.muted, fontSize: 13 }}>Aucun résultat.</p>
+                ) : (
+                  devisFiltre.map((p) => (
+                    <div key={p.ref} className="pick" onClick={() => ajouterAuDevis(p)}
+                      style={{ border: "1px solid " + C.line, borderRadius: 8, padding: "9px 12px", background: C.card }}>
+                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
+                        <span style={{ display: "flex", alignItems: "center", gap: 7, minWidth: 0 }}>
+                          <span style={{ width: 7, height: 7, borderRadius: 99, background: CAT_STYLE[p.categorie || "Divers"], flexShrink: 0 }} />
+                          <span style={{ fontSize: 11.5, fontWeight: 600, color: C.muted, letterSpacing: "0.02em" }}>{p.ref}</span>
+                          {p.fav && <span style={{ color: "#E08700", fontSize: 11 }}>★</span>}
+                        </span>
+                        <span className="num" style={{ fontSize: 12.5, fontWeight: 600, color: C.ink, whiteSpace: "nowrap" }}>
+                          {eur(p.prix)}<span style={{ color: C.faint, fontWeight: 400 }}> / {p.unite}</span>
+                        </span>
+                      </div>
+                      <div style={{ fontSize: 13, marginTop: 3, color: C.text }}>{p.designation}</div>
+                    </div>
+                  ))
+                )}
+              </div>
+            </aside>
+
+            <section className="print-zone" style={{ ...cardStyle, padding: 28, boxShadow: "0 1px 3px rgba(22,24,29,.06)", position: "relative", overflow: "hidden" }}>
+              {entreprise.logo && entreprise.filigrane && (
+                <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", pointerEvents: "none", zIndex: 0 }}>
+                  <img src={entreprise.logo} alt="" style={{ width: "94%", height: "92%", objectFit: "contain", opacity: 0.08 }} />
+                </div>
+              )}
+              <div style={{ position: "relative", zIndex: 1 }}>
+              {/* Entête document avec bloc entreprise */}
+              <div style={{ display: "flex", justifyContent: "space-between", gap: 16, flexWrap: "wrap" }}>
+                <div style={{ flex: 1, minWidth: 230 }}>
+                  {entreprise.logo && (
+                    <img src={entreprise.logo} alt="" style={{ maxHeight: 54, maxWidth: 200, marginBottom: 8, display: "block" }} />
+                  )}
+                  <div style={{ fontFamily: "'Archivo',sans-serif", fontWeight: 800, fontSize: 20, color: C.ink }}>
+                    {entreprise.nom || "Marsa Façade"}
+                  </div>
+                  <div style={{ fontSize: 12, color: C.muted, lineHeight: 1.7, marginTop: 2 }}>
+                    {entreprise.activite}
+                    {entreprise.adresse && <><br />{entreprise.adresse}</>}
+                    {(entreprise.telephone || entreprise.email) && (
+                      <><br />{[entreprise.telephone, entreprise.email].filter(Boolean).join(" · ")}</>
+                    )}
+                    {entreprise.siret && <><br />SIRET {entreprise.siret}{entreprise.tvaIntra ? " · TVA " + entreprise.tvaIntra : ""}</>}
+                  </div>
+
+                  <div style={{ fontFamily: "'Archivo',sans-serif", fontWeight: 800, fontSize: 22, color: C.ink, marginTop: 18, letterSpacing: "-0.01em" }}>
+                    Devis
+                    {devisId !== null && (
+                      <span style={{ fontSize: 13.5, fontWeight: 600, color: C.accent, marginLeft: 10, letterSpacing: "0.02em" }}>
+                        {numeroDevis(devisId)}
+                      </span>
+                    )}
+                  </div>
+
+                  {/* Statut */}
+                  <div className="no-print" style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 10 }}>
+                    {STATUTS.map((s) => (
+                      <button key={s.id} className="chipB" onClick={() => changerStatut(s.id)} style={{
+                        display: "inline-flex", alignItems: "center", gap: 6,
+                        background: statut === s.id ? s.bg : "#FFFFFF",
+                        color: statut === s.id ? s.c : C.muted,
+                        border: "1px solid " + (statut === s.id ? s.c + "55" : "#D8D6D0"),
+                        borderRadius: 99, padding: "4px 12px", fontSize: 12,
+                        fontWeight: statut === s.id ? 650 : 500,
+                        fontFamily: "inherit", cursor: "pointer", transition: "all .12s ease",
+                      }}>
+                        <span style={{ width: 6, height: 6, borderRadius: 99, background: statut === s.id ? s.c : "#D8D6D0" }} />
+                        {s.l}
+                      </button>
+                    ))}
+                  </div>
+
+                  <div className="no-print" style={{ display: "grid", gap: 8, marginTop: 12, maxWidth: 340 }}>
+                    <div style={{ display: "flex", gap: 6 }}>
+                      <input style={{ ...fieldStyle, flex: 1 }} placeholder="Nom du client" list="listeClients"
+                        value={client} onChange={(e) => choisirClient(e.target.value)} />
+                      {client.trim() && !clients.some((c) => c.nom.trim().toLowerCase() === client.trim().toLowerCase()) && (
+                        <button className="btnG" style={{ ...btnGhost, padding: "6px 10px", fontSize: 12, whiteSpace: "nowrap" }}
+                          title="Ajouter au carnet de clients"
+                          onClick={() => {
+                            const id = Math.max(0, ...clients.map((x) => x.id)) + 1;
+                            persistClients([...clients, { id, nom: client.trim(), tel: "", adresse: chantier || "" }]);
+                            setClientId(id);
+                            toast(client.trim() + " ajouté au carnet");
+                          }}>
+                          + Carnet
+                        </button>
+                      )}
+                    </div>
+                    <datalist id="listeClients">
+                      {clients.map((c) => <option key={c.id} value={c.nom} />)}
+                    </datalist>
+                    <input style={fieldStyle} placeholder="Chantier / adresse"
+                      value={chantier} onChange={(e) => setChantier(e.target.value)} />
+                    {chantier.trim() && (
+                      <div style={{ display: "flex", gap: 6 }}>
+                        <button className="btnG" style={{ ...btnGhost, minHeight: 30, padding: "0 11px", fontSize: 12 }}
+                          onClick={() => window.open("https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(chantier), "_blank")}>
+                          🗺 Ouvrir dans Maps
+                        </button>
+                        <button className="btnG" style={{ ...btnGhost, minHeight: 30, padding: "0 11px", fontSize: 12 }}
+                          onClick={() => { try { navigator.clipboard.writeText(chantier); toast("Adresse copiée"); } catch (e) {} }}>
+                          ⧉ Copier
+                        </button>
+                      </div>
+                    )}
+                    <div style={{ display: "flex", gap: 8 }}>
+                      <div style={{ flex: 1 }}>
+                        <label style={{ display: "block", fontSize: 10.5, fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.05em", color: C.muted, marginBottom: 3 }}>Début travaux</label>
+                        <input type="date" style={fieldStyle} value={dateDebut} onChange={(e) => setDateDebut(e.target.value)} />
+                      </div>
+                      <div style={{ flex: 1 }}>
+                        <label style={{ display: "block", fontSize: 10.5, fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.05em", color: C.muted, marginBottom: 3 }}>Fin estimée</label>
+                        <input type="date" style={fieldStyle} value={dateFin} onChange={(e) => setDateFin(e.target.value)} />
+                      </div>
+                    </div>
+                  </div>
+                  {(client || chantier || dateDebut || dateFin) && (
+                    <div style={{ marginTop: 12, fontSize: 13.5, lineHeight: 1.7 }}>
+                      {client && <div><span style={{ color: C.muted }}>Client</span>&ensp;<b style={{ color: C.ink }}>{client}</b></div>}
+                      {chantier && <div><span style={{ color: C.muted }}>Chantier</span>&ensp;<b style={{ color: C.ink }}>{chantier}</b></div>}
+                      {(dateDebut || dateFin) && (
+                        <div><span style={{ color: C.muted }}>Travaux</span>&ensp;<b style={{ color: C.ink }}>{texteDates(dateDebut, dateFin)}</b></div>
+                      )}
+                    </div>
+                  )}
+                </div>
+                <div style={{ fontSize: 12.5, color: C.muted, textAlign: "right", lineHeight: 1.9 }} className="num">
+                  Émis le {today}<br />Validité 30 jours
+                </div>
+              </div>
+
+              <div style={{ height: 1, background: C.line, margin: "20px 0 0" }} />
+
+              {lignes.length === 0 ? (
+                <Empty
+                  icon={<IcFile size={26} color={C.faint} />}
+                  title="Devis vide"
+                  text="Sélectionnez une pièce dans le catalogue à gauche pour l'ajouter."
+                />
+              ) : (
+                <table className="tCards inPad" style={{ ...tableStyle, marginTop: 4 }}>
+                  <thead>
+                    <tr>
+                      <th style={th}>Réf</th>
+                      <th style={th}>Désignation</th>
+                      <th style={{ ...th, textAlign: "right" }}>Qté</th>
+                      <th style={th}>Unité</th>
+                      <th style={{ ...th, textAlign: "right" }}>PU HT</th>
+                      <th style={{ ...th, textAlign: "right" }}>Total HT</th>
+                      <th className="no-print" style={{ ...th, width: 44 }}></th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {lignes.map((l, i) => (
+                      <tr key={l.ref} className="rowH" style={{ borderTop: "1px solid " + C.lineSoft }}>
+                        <td className="cRef" style={td}><RefTag refCode={l.ref} /></td>
+                        <td className="cName" style={{ ...td, fontWeight: 500, color: C.ink }}>{l.designation}</td>
+                        <td className="cInline" data-l="Qté" style={{ ...td, textAlign: "right" }}>
+                          <input value={l.qte} onChange={(e) => setQte(i, e.target.value)} inputMode="decimal" className="num"
+                            style={{ ...fieldStyle, width: 62, padding: "5px 8px", textAlign: "right", fontWeight: 600 }} />
+                        </td>
+                        <td className="cInline" data-l="Unité" style={{ ...td, color: C.muted }}>{l.unite}</td>
+                        <td className="num cInline" data-l="PU HT" style={{ ...td, textAlign: "right", color: C.text }}>{eur(l.prix)}</td>
+                        <td className="num cTotal" data-l="Total HT" style={{ ...td, textAlign: "right", fontWeight: 600, color: C.ink }}>{eur(l.qte * l.prix)}</td>
+                        <td className="no-print cActions" style={{ ...td, textAlign: "right", whiteSpace: "nowrap" }}>
+                          <button className="btnIc" style={btnIcon} title="Monter" disabled={i === 0} onClick={() => deplacerLigne(i, -1)}><IcUp size={13} /></button>
+                          <button className="btnIc" style={btnIcon} title="Descendre" disabled={i === lignes.length - 1} onClick={() => deplacerLigne(i, 1)}><IcDown size={13} /></button>
+                          <button className="btnIc" style={btnIcon} title="Retirer" onClick={() => retirerLigne(i)}>✕</button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+
+              {lignes.length > 0 && (
+                <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 8, borderTop: "1px solid " + C.line, paddingTop: 14 }}>
+                  <div className="sumBox" style={{ width: 320 }}>
+                    <SumRow label="Total HT" value={eur(totalHT)} />
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "5px 0", fontSize: 13.5 }}>
+                      <span style={{ color: C.muted, display: "flex", alignItems: "center", gap: 7 }}>
+                        Remise
+                        <input className="no-print num" value={remise} inputMode="decimal"
+                          onChange={(e) => {
+                            const v = parseFloat(String(e.target.value).replace(",", "."));
+                            const max = remiseType === "eur" ? 999999 : 100;
+                            setRemise(isNaN(v) ? 0 : Math.min(Math.max(v, 0), max));
+                          }}
+                          style={{ ...fieldStyle, width: 62, padding: "3px 7px", fontSize: 12.5, textAlign: "right" }} />
+                        <select className="no-print" value={remiseType}
+                          onChange={(e) => { setRemiseType(e.target.value); if (e.target.value !== "eur" && remise > 100) setRemise(100); }}
+                          style={{ ...fieldStyle, width: 54, padding: "3px 5px", fontSize: 12.5 }}>
+                          <option value="pct">%</option>
+                          <option value="eur">€</option>
+                        </select>
+                      </span>
+                      <span className="num" style={{ fontWeight: 500, color: remise > 0 ? C.green : C.faint }}>
+                        {remise > 0 ? "− " + eur(montantRemise) : "—"}
+                      </span>
+                    </div>
+                    {remise > 0 && <SumRow label="Net HT après remise" value={eur(htApresRemise)} />}
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "5px 0", fontSize: 13.5 }}>
+                      <span style={{ color: C.muted, display: "flex", alignItems: "center", gap: 7 }}>
+                        TVA
+                        <select className="no-print" value={tvaTaux} onChange={(e) => setTvaTaux(Number(e.target.value))}
+                          style={{ ...fieldStyle, width: 76, padding: "3px 7px", fontSize: 12.5 }}>
+                          <option value={10}>10 %</option>
+                          <option value={20}>20 %</option>
+                          <option value={5.5}>5,5 %</option>
+                          <option value={0}>0 %</option>
+                        </select>
+                      </span>
+                      <span className="num" style={{ fontWeight: 500 }}>{eur(tva)}</span>
+                    </div>
+                    <div className="ttcRow" style={{
+                      display: "flex", justifyContent: "space-between", alignItems: "baseline",
+                      marginTop: 12, padding: "12px 16px",
+                      background: C.accentSoft, border: "1px solid #F0D9B0", borderRadius: 10,
+                    }}>
+                      <span style={{ fontFamily: "'Archivo',sans-serif", fontWeight: 700, fontSize: 15, color: C.ink }}>Total TTC</span>
+                      <span className="num ttcVal" style={{ fontFamily: "'Archivo',sans-serif", fontWeight: 800, fontSize: 23, color: "#B85F00" }}>{eur(ttc)}</span>
+                    </div>
+                    {acompteMontant > 0 && (
+                      <>
+                        <div style={{ display: "flex", justifyContent: "space-between", padding: "8px 2px 0", fontSize: 13 }}>
+                          <span style={{ color: C.muted }}>dont acompte à la commande ({acomptePct} %)</span>
+                          <span className="num" style={{ fontWeight: 600, color: C.ink }}>{eur(acompteMontant)}</span>
+                        </div>
+                        <div style={{ display: "flex", justifyContent: "space-between", padding: "3px 2px 0", fontSize: 13 }}>
+                          <span style={{ color: C.muted }}>reste à payer en fin de chantier</span>
+                          <span className="num" style={{ fontWeight: 600, color: C.ink }}>{eur(ttc - acompteMontant)}</span>
+                        </div>
+                      </>
+                    )}
+                    {margeDevis !== null && (
+                      <div className="no-print" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 10, padding: "7px 10px", background: "#F3F7F3", border: "1px dashed #C8DCC8", borderRadius: 8, fontSize: 12.5 }}>
+                        <span style={{ color: C.muted }}>🔒 Marge estimée (interne, jamais imprimée)</span>
+                        <span className="num" style={{ fontWeight: 700, color: margeDevis >= 0 ? "#1E7B34" : "#B3261E" }}>
+                          {eur(margeDevis)}{htApresRemise > 0 ? " · " + Math.round((margeDevis / htApresRemise) * 100) + " %" : ""}
+                        </span>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {lignes.length > 0 && (
+                <div style={{ marginTop: 30, paddingTop: 16, borderTop: "1px solid " + C.line, display: "flex", justifyContent: "space-between", gap: 20, flexWrap: "wrap" }}>
+                  <p style={{ fontSize: 11.5, color: C.muted, maxWidth: 420, lineHeight: 1.6, margin: 0 }}>
+                    Devis valable 30 jours à compter de la date d'émission.
+                    {entreprise.acompte && " Acompte de " + entreprise.acompte + " % à la commande."}
+                    {" "}Prix fourniture et pose, hors imprévus découverts en cours de chantier.
+                    {entreprise.decennale && " Assurance décennale : " + entreprise.decennale + "."}
+                  </p>
+                  <div style={{ fontSize: 12, color: C.muted, minWidth: 220 }}>
+                    <div style={{ fontWeight: 600, color: C.ink, marginBottom: signature ? 6 : 34 }}>Bon pour accord — le client</div>
+                    {signature ? (
+                      <div>
+                        <img src={signature} alt="Signature du client" style={{ height: 64, display: "block", marginBottom: 4 }} />
+                        <div style={{ borderTop: "1px solid " + C.line, paddingTop: 5 }} className="num">
+                          Signé {signataire ? "par " + signataire + " " : ""}le {new Date(signeLe).toLocaleDateString("fr-FR")} à {new Date(signeLe).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}
+                        </div>
+                      </div>
+                    ) : (
+                      <div style={{ borderTop: "1px solid " + C.line, paddingTop: 5 }}>Date et signature</div>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              <div className="no-print" style={{ marginTop: 20 }}>
+                <label style={{ display: "block", fontSize: 11, fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.06em", color: C.muted, marginBottom: 5 }}>
+                  Notes internes <span style={{ fontWeight: 400, textTransform: "none", letterSpacing: 0 }}>— jamais imprimées ni envoyées au client</span>
+                </label>
+                <textarea rows={2} value={notes} onChange={(e) => setNotes(e.target.value)}
+                  placeholder="Ex : prévoir nacelle, accès difficile côté rue, client joignable après 17h…"
+                  style={{ ...fieldStyle, resize: "vertical", lineHeight: 1.5, background: "#FCF9F2" }} />
+              </div>
+
+              <div className="no-print" style={{ display: "flex", gap: 10, marginTop: 16, flexWrap: "wrap" }}>
+                <button className="btnP" style={btnPrimary} onClick={() => enregistrerDevis()} disabled={lignes.length === 0}>
+                  <IcSave size={14} /> {devisId !== null ? "Mettre à jour" : "Enregistrer"}
+                </button>
+                <button className="btnG" style={btnGhost} onClick={() => setSignOpen(true)} disabled={lignes.length === 0}>
+                  <IcPen size={14} /> {signature ? "Re-signer" : "Faire signer"}
+                </button>
+                <button className="btnG" style={btnGhost} onClick={partagerDevis} disabled={lignes.length === 0}>
+                  <IcShare size={14} /> Envoyer
+                </button>
+                <button className="btnG" style={btnGhost} onClick={() => setSurfOpen(true)}>
+                  📐 Surface
+                </button>
+                <button className="btnG" style={btnGhost} onClick={() => window.print()} disabled={lignes.length === 0}>
+                  <IcPrint size={14} /> Imprimer / PDF
+                </button>
+                <button className="btnG" style={btnGhost} onClick={resetDevis} disabled={lignes.length === 0 && !client && !chantier}>
+                  <IcReset size={14} /> Nouveau devis
+                </button>
+              </div>
+              </div>
+            </section>
+          </div>
+        )}
+
+        {/* ════════ HISTORIQUE ════════ */}
+        {tab === "historique" && (
+          <div className="fade">
+            <section style={{ ...cardStyle, padding: 0 }}>
+              <div style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap", padding: "16px 20px 10px" }}>
+                <h2 style={{ ...h2Style, margin: 0, flex: 1 }}>Devis enregistrés <span style={{ color: C.muted, fontWeight: 500 }}>· {historique.length}</span></h2>
+                <SearchInput value={searchHist} onChange={setSearchHist} />
+              </div>
+              {historique.length > 0 && (
+                <div style={{ display: "flex", gap: 6, flexWrap: "wrap", padding: "0 20px 14px" }}>
+                  <button className="chipB" onClick={() => setFiltreHist("tous")} style={{
+                    background: filtreHist === "tous" ? "#16181D" : "#FFFFFF",
+                    color: filtreHist === "tous" ? "#FFF" : "#4B5563",
+                    border: "1px solid " + (filtreHist === "tous" ? "#16181D" : "#D8D6D0"),
+                    borderRadius: 99, padding: "4px 12px", fontSize: 12, fontWeight: 500, fontFamily: "inherit", cursor: "pointer",
+                  }}>
+                    Tous · {historique.length}
+                  </button>
+                  {STATUTS.map((s) => (
+                    <button key={s.id} className="chipB" onClick={() => setFiltreHist(s.id)} style={{
+                      display: "inline-flex", alignItems: "center", gap: 6,
+                      background: filtreHist === s.id ? s.bg : "#FFFFFF",
+                      color: filtreHist === s.id ? s.c : "#4B5563",
+                      border: "1px solid " + (filtreHist === s.id ? s.c + "66" : "#D8D6D0"),
+                      borderRadius: 99, padding: "4px 12px", fontSize: 12,
+                      fontWeight: filtreHist === s.id ? 650 : 500, fontFamily: "inherit", cursor: "pointer",
+                    }}>
+                      <span style={{ width: 6, height: 6, borderRadius: 99, background: s.c }} />
+                      {s.l} · {nbParStatut[s.id] || 0}
+                    </button>
+                  ))}
+                </div>
+              )}
+              {historique.length === 0 ? (
+                <Empty
+                  icon={<IcFile size={26} color={C.faint} />}
+                  title="Aucun devis enregistré"
+                  text="Composez un devis puis enregistrez-le : il apparaîtra ici avec son numéro."
+                  action={<button className="btnP" style={btnPrimary} onClick={() => setTab("devis")}>Créer un devis</button>}
+                />
+              ) : (
+                <table className="tCards" style={tableStyle}>
+                  <thead>
+                    <tr>
+                      <th style={{ ...th, paddingLeft: 20 }}>N°</th>
+                      <th style={th}>Date</th>
+                      <th style={th}>Client</th>
+                      <th style={th}>Chantier</th>
+                      <th style={th}>Statut</th>
+                      <th style={{ ...th, textAlign: "right" }}>Total TTC</th>
+                      <th style={{ ...th, width: 140 }}></th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {histFiltre.length === 0 && (
+                      <tr><td colSpan={7} style={{ ...td, padding: "20px", color: C.muted, textAlign: "center" }}>Aucun devis ne correspond à ce filtre.</td></tr>
+                    )}
+                    {histFiltre.map((d) => (
+                      <tr key={d.id} className="rowH" style={{ borderTop: "1px solid " + C.lineSoft }}>
+                        <td className="cRef" style={{ ...td, paddingLeft: 20 }}><RefTag refCode={d.numero} /></td>
+                        <td className="num cInline" data-l="Date" style={{ ...td, color: C.muted }}>{new Date(d.date).toLocaleDateString("fr-FR")}</td>
+                        <td className="cName" style={{ ...td, fontWeight: 500, color: C.ink }}>{d.client || <span style={{ color: C.faint }}>—</span>}</td>
+                        <td className="cInline" data-l="Chantier" style={td}>{d.chantier || <span style={{ color: C.faint }}>—</span>}</td>
+                        <td className="cInline" data-l="" style={{ ...td, whiteSpace: "nowrap" }}>
+                          <StatutBadge id={d.statut || "brouillon"} />
+                          {aRelancer(d) && (
+                            <span style={{ marginLeft: 6, background: "#FDF3E3", color: "#B85F00", border: "1px solid #F0D9B0", borderRadius: 99, padding: "3px 10px", fontSize: 11, fontWeight: 650, whiteSpace: "nowrap" }}>
+                              ⏰ À relancer
+                            </span>
+                          )}
+                        </td>
+                        <td className="num cTotal" data-l="Total TTC" style={{ ...td, textAlign: "right", fontWeight: 600, color: C.ink }}>{eur(d.ttc)}</td>
+                        <td className="cActions" style={{ ...td, textAlign: "right", whiteSpace: "nowrap", paddingRight: 14 }}>
+                          {(d.statut === "accepte") && (
+                            <button className="btnIc" style={{ ...btnIcon, color: "#1E7B34" }} title="Créer une facture" onClick={() => setFactModal(d)}><IcEuro size={14} /></button>
+                          )}
+                          <button className="btnIc" style={btnIcon} title="Ouvrir" onClick={() => chargerDevis(d)}><IcOpen size={14} /></button>
+                          <button className="btnIc" style={btnIcon} title="Dupliquer" onClick={() => dupliquerDevis(d)}><IcCopy size={14} /></button>
+                          <button className="btnIc" style={btnIcon} title="Supprimer" onClick={() => supprimerDevis(d.id)}><IcTrash size={14} /></button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </section>
+
+            {/* ── Factures ── */}
+            {factures.length > 0 && (
+              <section style={{ ...cardStyle, padding: 0, marginTop: 14 }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "14px 20px 10px" }}>
+                  <span style={{ color: C.muted, display: "flex" }}><IcEuro size={14} /></span>
+                  <h2 style={{ ...h2Style, margin: 0, flex: 1 }}>Factures <span style={{ color: C.muted, fontWeight: 500 }}>· {factures.length}</span></h2>
+                  {resteAEncaisser > 0 && (
+                    <span style={{ fontSize: 12.5, fontWeight: 650, background: "#FDF3E3", color: "#B85F00", border: "1px solid #F0D9B0", borderRadius: 99, padding: "4px 12px" }} className="num">
+                      Reste à encaisser : {eur(resteAEncaisser)}{nbRetards > 0 ? " · " + nbRetards + " en retard" : ""}
+                    </span>
+                  )}
+                </div>
+                <table className="tCards" style={tableStyle}>
+                  <thead>
+                    <tr>
+                      <th style={{ ...th, paddingLeft: 20 }}>N°</th>
+                      <th style={th}>Date</th>
+                      <th style={th}>Type</th>
+                      <th style={th}>Client</th>
+                      <th style={th}>Devis lié</th>
+                      <th style={th}>Règlement</th>
+                      <th style={{ ...th, textAlign: "right" }}>Total TTC</th>
+                      <th style={{ ...th, width: 116 }}></th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {factures.map((f) => (
+                      <tr key={f.id} className="rowH" style={{ borderTop: "1px solid " + C.lineSoft }}>
+                        <td className="cRef" style={{ ...td, paddingLeft: 20 }}><RefTag refCode={f.numero} /></td>
+                        <td className="num cInline" data-l="Date" style={{ ...td, color: C.muted }}>{new Date(f.date).toLocaleDateString("fr-FR")}</td>
+                        <td className="cInline" data-l="" style={td}>
+                          <span style={{ background: "#F3F2EE", border: "1px solid " + C.line, borderRadius: 99, padding: "2px 10px", fontSize: 11.5, fontWeight: 600, color: C.muted }}>
+                            {TYPES_FACT[f.type] || f.type}
+                          </span>
+                        </td>
+                        <td className="cName" style={{ ...td, fontWeight: 500, color: C.ink }}>{f.client || <span style={{ color: C.faint }}>—</span>}</td>
+                        <td className="cInline" data-l="Devis" style={{ ...td, color: C.muted, fontSize: 12.5 }}>{f.devisNumero}</td>
+                        <td className="cInline" data-l="" style={{ ...td, whiteSpace: "nowrap" }}>
+                          {f.type === "avoir" ? (
+                            <span style={{ color: C.faint, fontSize: 12 }}>—</span>
+                          ) : f.paiement === "payee" ? (
+                            <span style={{ background: "#E8F3EA", color: "#1E7B34", border: "1px solid #C8DCC8", borderRadius: 99, padding: "3px 10px", fontSize: 11.5, fontWeight: 650 }}>
+                              ✓ Payée{f.regleLe ? " le " + new Date(f.regleLe).toLocaleDateString("fr-FR") : ""}
+                            </span>
+                          ) : enRetardF(f) ? (
+                            <span style={{ background: "#FBEAE9", color: "#B3261E", border: "1px solid #F0C9C6", borderRadius: 99, padding: "3px 10px", fontSize: 11.5, fontWeight: 650 }}>
+                              ⚠ Retard · {Math.floor((Date.now() - new Date(f.date).getTime()) / 86400000)} j
+                            </span>
+                          ) : (
+                            <span style={{ background: "#FDF3E3", color: "#B85F00", border: "1px solid #F0D9B0", borderRadius: 99, padding: "3px 10px", fontSize: 11.5, fontWeight: 650 }}>
+                              En attente
+                            </span>
+                          )}
+                        </td>
+                        <td className="num cTotal" data-l="Total TTC" style={{ ...td, textAlign: "right", fontWeight: 600, color: C.ink }}>{eur(f.ttc)}</td>
+                        <td className="cActions" style={{ ...td, textAlign: "right", whiteSpace: "nowrap", paddingRight: 14 }}>
+                          {f.type !== "avoir" && f.paiement !== "payee" && (
+                            <>
+                              <button className="btnIc" style={{ ...btnIcon, color: "#1E7B34" }} title="Marquer payée" onClick={() => marquerPaiement(f, true)}>✓</button>
+                              <button className="btnIc" style={btnIcon} title="Relancer le client (WhatsApp)" onClick={() => relancerFacture(f)}>🔔</button>
+                            </>
+                          )}
+                          {f.type !== "avoir" && f.paiement === "payee" && (
+                            <button className="btnIc" style={btnIcon} title="Repasser en attente" onClick={() => marquerPaiement(f, false)}>↩</button>
+                          )}
+                          <button className="btnIc" style={btnIcon} title="Voir / imprimer" onClick={() => setFactureVue(f)}><IcOpen size={14} /></button>
+                          <button className="btnIc" style={btnIcon} title="Supprimer" onClick={() => supprimerFacture(f)}><IcTrash size={14} /></button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </section>
+            )}
+
+            {/* ── Corbeille ── */}
+            {corbeille.length > 0 && (
+              <section style={{ ...cardStyle, padding: 0, marginTop: 14, borderStyle: "dashed", background: "#FCFBF9" }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "14px 20px 10px", flexWrap: "wrap" }}>
+                  <span style={{ color: C.muted, display: "flex" }}><IcTrash size={14} /></span>
+                  <h2 style={{ ...h2Style, margin: 0, flex: 1 }}>Corbeille <span style={{ color: C.muted, fontWeight: 500 }}>· {corbeille.length}</span></h2>
+                  <span style={{ fontSize: 11.5, color: C.faint }}>Suppression automatique après {JOURS_CORBEILLE} jours</span>
+                  <button className="btnG" style={{ ...btnGhost, padding: "6px 12px", fontSize: 12.5 }} onClick={viderCorbeille}>Vider la corbeille</button>
+                </div>
+                <table className="tCards" style={tableStyle}>
+                  <thead>
+                    <tr>
+                      <th style={{ ...th, paddingLeft: 20 }}>N°</th>
+                      <th style={th}>Supprimé le</th>
+                      <th style={th}>Client</th>
+                      <th style={{ ...th, textAlign: "right" }}>Total TTC</th>
+                      <th style={{ ...th, width: 96 }}></th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {corbeille.map((d) => (
+                      <tr key={d.id} className="rowH" style={{ borderTop: "1px solid " + C.lineSoft, opacity: 0.8 }}>
+                        <td className="cRef" style={{ ...td, paddingLeft: 20 }}><RefTag refCode={d.numero} /></td>
+                        <td className="num cInline" data-l="Supprimé le" style={{ ...td, color: C.muted }}>{new Date(d.suppr).toLocaleDateString("fr-FR")}</td>
+                        <td className="cName" style={{ ...td, color: C.muted }}>{d.client || <span style={{ color: C.faint }}>—</span>}</td>
+                        <td className="num cTotal" data-l="Total TTC" style={{ ...td, textAlign: "right", color: C.muted }}>{eur(d.ttc)}</td>
+                        <td className="cActions" style={{ ...td, textAlign: "right", whiteSpace: "nowrap", paddingRight: 14 }}>
+                          <button className="btnIc" style={btnIcon} title="Restaurer" onClick={() => restaurerDevis(d.id)}><IcReset size={14} /></button>
+                          <button className="btnIc" style={btnIcon} title="Supprimer définitivement" onClick={() => supprimerDefinitif(d.id)}><IcTrash size={14} /></button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </section>
+            )}
+          </div>
+        )}
+        {/* ════════ CLIENTS ════════ */}
+        {tab === "clients" && (
+          <div className="fade">
+            <section style={cardStyle}>
+              <h2 style={h2Style}>{cliEdit !== null ? "Modifier le client" : "Nouveau client"}</h2>
+              <div className="formGrid" style={{ display: "grid", gridTemplateColumns: "1fr 160px 1fr auto", gap: 12, alignItems: "end" }}>
+                <Field label="Nom / société">
+                  <input style={fieldStyle} value={cliForm.nom} placeholder="M. Dupont"
+                    onChange={(e) => setCliForm({ ...cliForm, nom: e.target.value })}
+                    onKeyDown={(e) => e.key === "Enter" && ajouterClient()} />
+                </Field>
+                <Field label="Téléphone">
+                  <input style={fieldStyle} value={cliForm.tel} placeholder="06 12 34 56 78"
+                    onChange={(e) => setCliForm({ ...cliForm, tel: e.target.value })} />
+                </Field>
+                <Field label="Adresse">
+                  <input style={fieldStyle} value={cliForm.adresse} placeholder="12 rue des Lilas, 77000 Melun"
+                    onChange={(e) => setCliForm({ ...cliForm, adresse: e.target.value })}
+                    onKeyDown={(e) => e.key === "Enter" && ajouterClient()} />
+                </Field>
+                <button className="btnP" onClick={ajouterClient} style={btnPrimary}>
+                  <IcPlus size={14} /> {cliEdit !== null ? "Enregistrer" : "Ajouter"}
+                </button>
+              </div>
+              {cliEdit !== null && (
+                <button className="btnG" style={{ ...btnGhost, marginTop: 12 }}
+                  onClick={() => { setCliEdit(null); setCliForm({ nom: "", tel: "", adresse: "" }); }}>
+                  Annuler
+                </button>
+              )}
+            </section>
+
+            <section style={{ ...cardStyle, marginTop: 14, padding: 0 }}>
+              <div style={{ padding: "16px 20px 12px" }}>
+                <h2 style={{ ...h2Style, margin: 0 }}>Carnet de clients <span style={{ color: C.muted, fontWeight: 500 }}>· {clients.length}</span></h2>
+              </div>
+              {clients.length === 0 ? (
+                <Empty
+                  icon={<IcUsers size={26} color={C.faint} />}
+                  title="Aucun client"
+                  text="Ajoutez vos clients ici : sur un devis, il suffira de choisir leur nom pour tout pré-remplir."
+                />
+              ) : (
+                <table className="tCards" style={tableStyle}>
+                  <thead>
+                    <tr>
+                      <th style={{ ...th, paddingLeft: 20 }}>Nom</th>
+                      <th style={th}>Téléphone</th>
+                      <th style={th}>Adresse</th>
+                      <th style={th}>Devis</th>
+                      <th style={{ ...th, textAlign: "right" }}>CA signé</th>
+                      <th style={{ ...th, width: 118 }}></th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {clients.map((c) => {
+                      const dv = devisDuClient(c);
+                      const ca = dv.filter((d) => d.statut === "accepte").reduce((s, d) => s + (d.ttc || 0), 0);
+                      return (
+                        <tr key={c.id} className="rowH" style={{ borderTop: "1px solid " + C.lineSoft }}>
+                          <td className="cName" style={{ ...td, paddingLeft: 20, fontWeight: 500, color: C.ink, cursor: "pointer" }}
+                            onClick={() => setFicheClient(c)} title="Voir la fiche client">
+                            <span style={{ borderBottom: "1px dotted " + C.faint }}>{c.nom}</span>
+                          </td>
+                          <td className="num cInline" data-l="Tél" style={{ ...td, color: C.muted }}>{c.tel || <span style={{ color: C.faint }}>—</span>}</td>
+                          <td className="cInline" data-l="Adresse" style={{ ...td, fontSize: 13 }}>{c.adresse || <span style={{ color: C.faint }}>—</span>}</td>
+                          <td className="num cInline" data-l="Devis" style={{ ...td, color: C.muted }}>{dv.length}</td>
+                          <td className="num cTotal" data-l="CA signé" style={{ ...td, textAlign: "right", fontWeight: 600, color: ca > 0 ? "#1E7B34" : C.faint }}>{ca > 0 ? eur(ca) : "—"}</td>
+                          <td className="cActions" style={{ ...td, textAlign: "right", whiteSpace: "nowrap", paddingRight: 14 }}>
+                            <button className="btnIc" style={{ ...btnIcon, color: C.accent }} title="Nouveau devis pour ce client" onClick={() => nouveauDevisPour(c)}><IcFile size={14} /></button>
+                            <button className="btnIc" style={btnIcon} title="Modifier" onClick={() => { setCliForm({ nom: c.nom, tel: c.tel || "", adresse: c.adresse || "" }); setCliEdit(c.id); }}><IcEdit size={14} /></button>
+                            <button className="btnIc" style={btnIcon} title="Supprimer" onClick={() => supprimerClient(c)}><IcTrash size={14} /></button>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              )}
+            </section>
+          </div>
+        )}
+
+        {tab === "depenses" && (
+          <div className="fade">
+            <section style={{ ...cardStyle, marginBottom: 14 }}>
+              <h2 style={h2Style}>Nouvelle dépense</h2>
+              <p style={{ color: C.muted, fontSize: 13, margin: "0 0 14px", lineHeight: 1.6 }}>
+                Photographiez le ticket au moment de l'achat. En fin de mois, tout part au comptable en un clic — fini le carton de tickets froissés.
+              </p>
+              <div style={{ display: "flex", gap: 12, flexWrap: "wrap", alignItems: "flex-end" }}>
+                <div>
+                  <label style={{ display: "block", fontSize: 10.5, fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.05em", color: C.muted, marginBottom: 3 }}>Ticket</label>
+                  <label className="btnG" style={{ ...btnGhost, cursor: "pointer", borderStyle: depForm.photo ? "solid" : "dashed" }}>
+                    {depForm.photo ? (
+                      <img src={depForm.photo} alt="" style={{ width: 26, height: 26, objectFit: "cover", borderRadius: 5 }} />
+                    ) : "📷"}
+                    {depForm.photo ? "Photo prise ✓" : "Photographier"}
+                    <input type="file" accept="image/*" capture="environment" style={{ display: "none" }}
+                      onChange={(e) => { chargerPhotoDepense(e.target.files[0]); e.target.value = ""; }} />
+                  </label>
+                </div>
+                <div style={{ flex: 1, minWidth: 150 }}>
+                  <label style={{ display: "block", fontSize: 10.5, fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.05em", color: C.muted, marginBottom: 3 }}>Fournisseur</label>
+                  <input style={fieldStyle} placeholder="Ex : Point P, Total…" value={depForm.fournisseur}
+                    onChange={(e) => setDepForm({ ...depForm, fournisseur: e.target.value })} />
+                </div>
+                <div style={{ width: 110 }}>
+                  <label style={{ display: "block", fontSize: 10.5, fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.05em", color: C.muted, marginBottom: 3 }}>Montant TTC</label>
+                  <input style={{ ...fieldStyle, textAlign: "right" }} className="num" placeholder="0,00" inputMode="decimal" value={depForm.montant}
+                    onChange={(e) => setDepForm({ ...depForm, montant: e.target.value })}
+                    onKeyDown={(e) => e.key === "Enter" && ajouterDepense()} />
+                </div>
+                <div style={{ width: 130 }}>
+                  <label style={{ display: "block", fontSize: 10.5, fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.05em", color: C.muted, marginBottom: 3 }}>Catégorie</label>
+                  <select style={fieldStyle} value={depForm.categorie} onChange={(e) => setDepForm({ ...depForm, categorie: e.target.value })}>
+                    {DEP_CATS.map((c) => <option key={c} value={c}>{c}</option>)}
+                  </select>
+                </div>
+                <div style={{ width: 148 }}>
+                  <label style={{ display: "block", fontSize: 10.5, fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.05em", color: C.muted, marginBottom: 3 }}>Date</label>
+                  <input type="date" style={fieldStyle} value={depForm.date}
+                    onChange={(e) => setDepForm({ ...depForm, date: e.target.value })} />
+                </div>
+                <button className="btnP" style={btnPrimary} onClick={ajouterDepense}><IcPlus size={14} /> Ajouter</button>
+              </div>
+            </section>
+
+            {depenses.length === 0 ? (
+              <section style={{ ...cardStyle }}>
+                <Empty icon={<IcEuro size={26} color={C.faint} />} title="Aucune dépense"
+                  text="Photographiez votre premier ticket de caisse ci-dessus. En fin de mois, le bouton « Envoyer au comptable » génère un PDF récapitulatif avec toutes les photos." />
+              </section>
+            ) : (
+              (() => {
+                const parMois = {};
+                depenses.forEach((d) => {
+                  const k = String(d.date).slice(0, 7);
+                  (parMois[k] = parMois[k] || []).push(d);
+                });
+                return Object.keys(parMois).sort().reverse().map((k) => {
+                  const items = parMois[k].sort((a, b) => (a.date < b.date ? 1 : -1));
+                  const label = new Date(k + "-01T00:00:00").toLocaleDateString("fr-FR", { month: "long", year: "numeric" });
+                  const totalMois = items.reduce((s, d) => s + d.montant, 0);
+                  const tousTransmis = items.every((d) => d.transmis);
+                  return (
+                    <section key={k} style={{ ...cardStyle, padding: 0, marginBottom: 14 }}>
+                      <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "14px 20px 10px", flexWrap: "wrap" }}>
+                        <h2 style={{ ...h2Style, margin: 0, flex: 1, textTransform: "capitalize" }}>
+                          {label} <span style={{ color: C.muted, fontWeight: 500 }}>· {items.length} ticket{items.length > 1 ? "s" : ""} · <span className="num">{eur(totalMois)}</span></span>
+                        </h2>
+                        {tousTransmis ? (
+                          <span style={{ fontSize: 12, fontWeight: 650, background: "#E8F3EA", color: "#1E7B34", border: "1px solid #C8DCC8", borderRadius: 99, padding: "4px 12px" }}>✓ Transmis au comptable</span>
+                        ) : (
+                          <button className="btnG" style={{ ...btnGhost, minHeight: 32, padding: "0 13px", fontSize: 12.5 }}
+                            onClick={() => envoyerComptable(k, items, label)}>
+                            📤 Envoyer au comptable
+                          </button>
+                        )}
+                      </div>
+                      <table className="tCards" style={tableStyle}>
+                        <tbody>
+                          {items.map((d) => (
+                            <tr key={d.id} className="rowH" style={{ borderTop: "1px solid " + C.lineSoft }}>
+                              <td className="cRef" style={{ ...td, paddingLeft: 20, width: 54 }}>
+                                {d.photo ? (
+                                  <img src={d.photo} alt="Ticket" onClick={() => setPhotoVue(d.photo)}
+                                    style={{ width: 38, height: 38, objectFit: "cover", borderRadius: 7, border: "1px solid " + C.line, cursor: "zoom-in" }} />
+                                ) : (
+                                  <span style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", width: 38, height: 38, borderRadius: 7, background: "#F3F2EE", color: C.faint, fontSize: 15 }}>{d.transmis ? "✓" : "—"}</span>
+                                )}
+                              </td>
+                              <td className="num cInline" data-l="Date" style={{ ...td, color: C.muted, width: 96 }}>{new Date(d.date + "T00:00:00").toLocaleDateString("fr-FR")}</td>
+                              <td className="cName" style={{ ...td, fontWeight: 500, color: C.ink }}>{d.fournisseur || <span style={{ color: C.faint }}>—</span>}</td>
+                              <td className="cInline" data-l="" style={td}>
+                                <span style={{ background: "#F3F2EE", border: "1px solid " + C.line, borderRadius: 99, padding: "2px 10px", fontSize: 11.5, fontWeight: 600, color: C.muted }}>{d.categorie}</span>
+                              </td>
+                              <td className="num cTotal" data-l="TTC" style={{ ...td, textAlign: "right", fontWeight: 600, color: C.ink }}>{eur(d.montant)}</td>
+                              <td className="cActions" style={{ ...td, textAlign: "right", paddingRight: 14, width: 50 }}>
+                                <button className="btnIc" style={btnIcon} title="Supprimer" onClick={() => supprimerDepense(d)}><IcTrash size={14} /></button>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </section>
+                  );
+                });
+              })()
+            )}
+          </div>
+        )}
+
+        {tab === "reglages" && <Reglages entreprise={entreprise} onSave={persistEntreprise} code={code} onExportFactures={exporterFacturesCSV} onExportDevis={exporterDevisCSV} nbFactures={factures.length} nbDevis={historique.length} />}
+      </div>
+
+      {/* ── Modale de confirmation ── */}
+      <ConfirmModal conf={confirm} onClose={() => setConfirm(null)} />
+
+      {/* ── Modale signature ── */}
+      {signOpen && <SignModal onClose={() => setSignOpen(false)} onValider={validerSignature} />}
+
+      {/* ── Visionneuse de ticket ── */}
+      {photoVue && (
+        <div className="no-print" onClick={() => setPhotoVue(null)} style={{
+          position: "fixed", inset: 0, background: "rgba(22,24,29,.85)", zIndex: 70,
+          display: "flex", alignItems: "center", justifyContent: "center", padding: 20, cursor: "zoom-out",
+        }}>
+          <img src={photoVue} alt="Ticket" style={{ maxWidth: "94%", maxHeight: "92%", borderRadius: 10, boxShadow: "0 20px 60px rgba(0,0,0,.5)" }} />
+        </div>
+      )}
+
+      {/* ── Calculateur de surface ── */}
+      {surfOpen && (
+        <SurfaceModal lignes={lignes} toast={toast}
+          onAppliquer={(i, s) => {
+            setLignes(lignes.map((l, idx) => (idx === i ? { ...l, qte: s } : l)));
+            setSurfOpen(false);
+            toast("Surface appliquée : " + s.toLocaleString("fr-FR") + " m²");
+          }}
+          onClose={() => setSurfOpen(false)} />
+      )}
+
+      {/* ── Modale pack ── */}
+      {packOpen && <PackModal onClose={() => setPackOpen(false)} onSave={creerPack} nb={lignes.length} />}
+
+      {/* ── Fiche client ── */}
+      {ficheClient && (
+        <FicheClient c={ficheClient} devis={devisDuClient(ficheClient)} eur={eur}
+          onOuvrir={chargerDevis} onNouveau={() => { const c = ficheClient; setFicheClient(null); nouveauDevisPour(c); }}
+          onClose={() => setFicheClient(null)} />
+      )}
+
+      {/* ── Modale facturation ── */}
+      {factModal && (
+        <FactModal devis={factModal} factures={factures} acomptePct={acomptePct} eur={eur}
+          onCreer={creerFacture} onClose={() => setFactModal(null)} />
+      )}
+
+      {/* ── Navigation mobile ── */}
+      <MobileNav tab={tab} setTab={setTab} />
+
+      {/* ── Toasts ── */}
+      <div className="no-print" style={{ position: "fixed", bottom: 20, left: "50%", transform: "translateX(-50%)", display: "flex", flexDirection: "column", gap: 8, zIndex: 50, alignItems: "center" }}>
+        {toasts.map((t) => (
+          <div key={t.id} style={{
+            animation: "toastIn .22s ease both",
+            background: C.ink, color: "#FFF", borderRadius: 8, padding: "10px 18px",
+            fontSize: 13, fontWeight: 500, boxShadow: "0 6px 20px rgba(0,0,0,.22)",
+            display: "flex", alignItems: "center", gap: 8,
+          }}>
+            <span style={{ width: 6, height: 6, borderRadius: 99, background: t.ok ? C.accent : C.red }} />
+            {t.msg}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/* ── Modale de confirmation ── */
+function ConfirmModal({ conf, onClose }) {
+  useEffect(() => {
+    if (!conf) return;
+    const onKey = (e) => { if (e.key === "Escape") onClose(); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [conf]);
+  if (!conf) return null;
+  return (
+    <div className="no-print" onClick={onClose} style={{
+      position: "fixed", inset: 0, background: "rgba(22,24,29,.45)", zIndex: 60,
+      display: "flex", alignItems: "center", justifyContent: "center", padding: 20,
+    }}>
+      <div className="fade" onClick={(e) => e.stopPropagation()}
+        style={{ ...cardStyle, maxWidth: 390, width: "100%", padding: 22, boxShadow: "0 20px 50px rgba(0,0,0,.25)" }}>
+        <div style={{ display: "flex", gap: 13, alignItems: "flex-start" }}>
+          <div style={{
+            width: 38, height: 38, borderRadius: 10, background: "#FBEAE9",
+            display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0, color: "#B3261E",
+          }}>
+            <IcTrash size={17} />
+          </div>
+          <div>
+            <div style={{ fontFamily: "'Archivo',sans-serif", fontWeight: 700, fontSize: 15, color: "#16181D" }}>{conf.titre}</div>
+            <p style={{ color: "#6B7280", fontSize: 13.5, lineHeight: 1.6, margin: "6px 0 0" }}>{conf.message}</p>
+          </div>
+        </div>
+        <div style={{ display: "flex", gap: 10, justifyContent: "flex-end", marginTop: 20 }}>
+          <button className="btnG" style={btnGhost} onClick={onClose}>Annuler</button>
+          <button className="btnDanger" style={{ ...btnPrimary, background: "#B3261E" }}
+            onClick={() => { conf.onConfirm(); onClose(); }}>
+            {conf.label || "Confirmer"}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ── Badge de statut ── */
+function StatutBadge({ id }) {
+  const s = statutInfo(id);
+  return (
+    <span style={{
+      display: "inline-flex", alignItems: "center", gap: 6,
+      background: s.bg, color: s.c, borderRadius: 99,
+      padding: "3px 11px", fontSize: 11.5, fontWeight: 650, whiteSpace: "nowrap",
+    }}>
+      <span style={{ width: 6, height: 6, borderRadius: 99, background: s.c }} />
+      {s.l}
+    </span>
+  );
+}
+
+/* ── Modale de signature tactile ── */
+function SignModal({ onClose, onValider }) {
+  const ref = useRef(null);
+  const [vide, setVide] = useState(true);
+  const [nom, setNom] = useState("");
+
+  useEffect(() => {
+    const cv = ref.current;
+    const ctx = cv.getContext("2d");
+    const rect = cv.getBoundingClientRect();
+    const dpr = window.devicePixelRatio || 1;
+    cv.width = rect.width * dpr;
+    cv.height = 200 * dpr;
+    ctx.scale(dpr, dpr);
+    ctx.fillStyle = "#FFFFFF";
+    ctx.fillRect(0, 0, rect.width, 200);
+    ctx.strokeStyle = "#16181D";
+    ctx.lineWidth = 2.2;
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+
+    let dessin = false, dernier = null;
+    const pos = (e) => {
+      const b = cv.getBoundingClientRect();
+      return { x: e.clientX - b.left, y: e.clientY - b.top };
+    };
+    const down = (e) => { e.preventDefault(); dessin = true; dernier = pos(e); try { cv.setPointerCapture(e.pointerId); } catch (x) {} };
+    const move = (e) => {
+      if (!dessin) return;
+      e.preventDefault();
+      const p = pos(e);
+      ctx.beginPath(); ctx.moveTo(dernier.x, dernier.y); ctx.lineTo(p.x, p.y); ctx.stroke();
+      dernier = p;
+      setVide(false);
+    };
+    const up = () => { dessin = false; };
+    cv.addEventListener("pointerdown", down);
+    cv.addEventListener("pointermove", move);
+    cv.addEventListener("pointerup", up);
+    cv.addEventListener("pointerleave", up);
+    return () => {
+      cv.removeEventListener("pointerdown", down);
+      cv.removeEventListener("pointermove", move);
+      cv.removeEventListener("pointerup", up);
+      cv.removeEventListener("pointerleave", up);
+    };
+  }, []);
+
+  const effacer = () => {
+    const cv = ref.current;
+    const ctx = cv.getContext("2d");
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.fillStyle = "#FFFFFF";
+    ctx.fillRect(0, 0, cv.width, cv.height);
+    ctx.restore();
+    setVide(true);
+  };
+
+  return (
+    <div className="no-print" onClick={onClose} style={{
+      position: "fixed", inset: 0, background: "rgba(22,24,29,.45)", zIndex: 60,
+      display: "flex", alignItems: "center", justifyContent: "center", padding: 16,
+    }}>
+      <div className="fade" onClick={(e) => e.stopPropagation()}
+        style={{ ...cardStyle, maxWidth: 520, width: "100%", padding: 20, boxShadow: "0 20px 50px rgba(0,0,0,.25)" }}>
+        <div style={{ fontFamily: "'Archivo',sans-serif", fontWeight: 700, fontSize: 16, color: "#16181D" }}>Signature du client</div>
+        <p style={{ color: "#6B7280", fontSize: 13, margin: "5px 0 12px" }}>
+          Faites signer le client au doigt ou à la souris. La signature sera apposée sur le devis avec la date et l'heure, et le devis passera en <b>Accepté</b>.
+        </p>
+        <input style={{ ...fieldStyle, marginBottom: 10 }} placeholder="Nom du signataire (optionnel)"
+          value={nom} onChange={(e) => setNom(e.target.value)} />
+        <canvas ref={ref} style={{
+          width: "100%", height: 200, display: "block",
+          border: "1.5px dashed #C9C6BF", borderRadius: 10, background: "#FFFFFF",
+          touchAction: "none", cursor: "crosshair",
+        }} />
+        <div style={{ display: "flex", gap: 10, justifyContent: "space-between", marginTop: 14 }}>
+          <button className="btnG" style={btnGhost} onClick={effacer}>Effacer</button>
+          <div style={{ display: "flex", gap: 10 }}>
+            <button className="btnG" style={btnGhost} onClick={onClose}>Annuler</button>
+            <button className="btnP" style={btnPrimary} disabled={vide}
+              onClick={() => onValider(ref.current.toDataURL("image/png"), nom.trim())}>
+              Valider la signature
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ── Modale de facturation ── */
+function FactModal({ devis, factures, acomptePct, eur, onCreer, onClose }) {
+  const t = calcTotaux(devis.lignes, devis.remise || 0, devis.tvaTaux, devis.remiseType);
+  const dejaFactureTTC = factures.filter((f) => f.devisId === devis.id).reduce((s, f) => s + f.ttc, 0);
+  const acompteExiste = factures.some((f) => f.devisId === devis.id && f.type === "acompte");
+  const montantAcompte = t.ttc * (acomptePct || 30) / 100;
+  const montantSolde = t.ttc - factures.filter((f) => f.devisId === devis.id && f.type === "acompte").reduce((s, f) => s + f.ttc, 0);
+
+  const Opt = ({ titre, desc, montant, disabled, onClick }) => (
+    <button className={disabled ? "" : "pick"} disabled={disabled} onClick={onClick} style={{
+      textAlign: "left", width: "100%", background: "#FFFFFF",
+      border: "1px solid #D8D6D0", borderRadius: 10, padding: "13px 15px",
+      fontFamily: "inherit", cursor: disabled ? "default" : "pointer", opacity: disabled ? 0.45 : 1,
+    }}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 10 }}>
+        <span style={{ fontWeight: 650, fontSize: 14, color: "#16181D" }}>{titre}</span>
+        <span className="num" style={{ fontFamily: "'Archivo',sans-serif", fontWeight: 800, fontSize: 15, color: "#B85F00" }}>{eur(montant)}</span>
+      </div>
+      <div style={{ fontSize: 12.5, color: "#6B7280", marginTop: 3 }}>{desc}</div>
+    </button>
+  );
+
+  return (
+    <div className="no-print" onClick={onClose} style={{
+      position: "fixed", inset: 0, background: "rgba(22,24,29,.45)", zIndex: 60,
+      display: "flex", alignItems: "center", justifyContent: "center", padding: 16,
+    }}>
+      <div className="fade" onClick={(e) => e.stopPropagation()}
+        style={{ ...cardStyle, maxWidth: 420, width: "100%", padding: 20, boxShadow: "0 20px 50px rgba(0,0,0,.25)" }}>
+        <div style={{ fontFamily: "'Archivo',sans-serif", fontWeight: 700, fontSize: 16, color: "#16181D" }}>
+          Facturer le devis {devis.numero}
+        </div>
+        <p style={{ color: "#6B7280", fontSize: 13, margin: "5px 0 14px" }}>
+          {devis.client ? devis.client + " — " : ""}{eur(t.ttc)} TTC
+          {dejaFactureTTC > 0 && <> · déjà facturé : <b>{eur(dejaFactureTTC)}</b></>}
+        </p>
+        <div style={{ display: "grid", gap: 10 }}>
+          <Opt titre={"Facture d'acompte (" + (acomptePct || 30) + " %)"}
+            desc={acompteExiste ? "Un acompte a déjà été facturé pour ce devis." : "À émettre à la commande, avant le début des travaux."}
+            montant={montantAcompte} disabled={acompteExiste}
+            onClick={() => onCreer(devis, "acompte")} />
+          <Opt titre="Facture de solde"
+            desc="En fin de chantier — déduit automatiquement les acomptes facturés."
+            montant={Math.max(montantSolde, 0)} disabled={montantSolde <= 0}
+            onClick={() => onCreer(devis, "solde")} />
+          <Opt titre="Facture totale"
+            desc="Facture unique reprenant tout le détail du devis."
+            montant={t.ttc} disabled={dejaFactureTTC > 0}
+            onClick={() => onCreer(devis, "totale")} />
+          <Opt titre="Avoir (annulation)"
+            desc="Annule les sommes déjà facturées sur ce devis — montant négatif."
+            montant={-dejaFactureTTC} disabled={dejaFactureTTC <= 0}
+            onClick={() => onCreer(devis, "avoir")} />
+        </div>
+        <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 14 }}>
+          <button className="btnG" style={btnGhost} onClick={onClose}>Annuler</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ── Document facture (plein écran, imprimable) ── */
+function FactureDoc({ f, ent, eur, onBack }) {
+  const envoyerPdf = async () => {
+    if (!window.jspdf) return;
+    const t = calcTotaux(f.lignes, f.remise || 0, f.tvaTaux, f.remiseType);
+    const doc = await genererPdf({
+      type: "facture",
+      titre: f.type === "avoir" ? "AVOIR" : "FACTURE",
+      numero: f.numero,
+      sousTitre: ["Émise le " + new Date(f.date).toLocaleDateString("fr-FR"), "Réf. devis " + f.devisNumero, TYPES_FACT[f.type] || f.type],
+      ent, client: f.client, chantier: f.chantier,
+      lignes: f.lignes, remise: f.remise || 0, tvaTaux: f.tvaTaux,
+      remiseLabel: f.remise > 0 ? libRemise(f.remise, f.remiseType) : "",
+      totaux: t,
+      netLabel: f.type === "avoir" ? "Total avoir TTC" : "Net à payer TTC",
+      piedTxt: ent.mentionPaiement || "",
+    });
+    const nom = f.numero + (f.client ? "-" + f.client.replace(/[^a-zA-Z0-9]+/g, "-") : "") + ".pdf";
+    const txt = "Bonjour" + (f.client ? " " + f.client : "") + ", voici votre facture " + f.numero + " : " + eur(f.ttc) + " TTC. " + (ent.nom || "");
+    await partagerPdf(doc, nom, txt);
+  };
+
+  return (
+    <div style={{ minHeight: "100vh", background: "#F7F7F5" }}>
+      <div className="no-print" style={{ maxWidth: 800, margin: "0 auto", padding: "16px 20px 0", display: "flex", gap: 10, flexWrap: "wrap" }}>
+        <button className="btnG" style={btnGhost} onClick={onBack}>← Retour</button>
+        <button className="btnP" style={btnPrimary} onClick={envoyerPdf}><IcShare size={14} /> Envoyer / PDF</button>
+        <button className="btnG" style={btnGhost} onClick={() => window.print()}><IcPrint size={14} /> Imprimer</button>
+      </div>
+      <div className="print-zone fade" style={{ ...cardStyle, maxWidth: 800, margin: "14px auto 60px", padding: 28, position: "relative", overflow: "hidden" }}>
+        {ent.logo && ent.filigrane && (
+          <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", pointerEvents: "none", zIndex: 0 }}>
+            <img src={ent.logo} alt="" style={{ width: "94%", height: "92%", objectFit: "contain", opacity: 0.08 }} />
+          </div>
+        )}
+        <div style={{ position: "relative", zIndex: 1 }}>
+        <div style={{ display: "flex", justifyContent: "space-between", gap: 16, flexWrap: "wrap" }}>
+          <div>
+            {ent.logo && <img src={ent.logo} alt="" style={{ maxHeight: 54, maxWidth: 200, marginBottom: 8, display: "block" }} />}
+            <div style={{ fontFamily: "'Archivo',sans-serif", fontWeight: 800, fontSize: 20, color: "#16181D" }}>{ent.nom}</div>
+            <div style={{ fontSize: 12, color: "#6B7280", lineHeight: 1.7, marginTop: 2 }}>
+              {ent.activite}
+              {ent.adresse && <><br />{ent.adresse}</>}
+              {(ent.telephone || ent.email) && <><br />{[ent.telephone, ent.email].filter(Boolean).join(" · ")}</>}
+              {ent.siret && <><br />SIRET {ent.siret}{ent.tvaIntra ? " · TVA " + ent.tvaIntra : ""}</>}
+            </div>
+          </div>
+          <div style={{ textAlign: "right" }}>
+            <div style={{ fontFamily: "'Archivo',sans-serif", fontWeight: 800, fontSize: 24, color: "#16181D" }}>
+              {f.type === "avoir" ? "Avoir" : "Facture"} <span style={{ fontSize: 14, color: "#E08700" }}>{f.numero}</span>
+            </div>
+            <div className="num" style={{ fontSize: 12.5, color: "#6B7280", lineHeight: 1.9, marginTop: 4 }}>
+              Émise le {new Date(f.date).toLocaleDateString("fr-FR")}<br />
+              Réf. devis {f.devisNumero}<br />
+              <span style={{ background: "#F3F2EE", borderRadius: 99, padding: "2px 10px", fontSize: 11.5, fontWeight: 600 }}>
+                {TYPES_FACT[f.type] || f.type}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        {(f.client || f.chantier) && (
+          <div style={{ marginTop: 16, fontSize: 13.5, lineHeight: 1.7 }}>
+            {f.client && <div><span style={{ color: "#6B7280" }}>Client</span>&ensp;<b style={{ color: "#16181D" }}>{f.client}</b></div>}
+            {f.chantier && <div><span style={{ color: "#6B7280" }}>Chantier</span>&ensp;<b style={{ color: "#16181D" }}>{f.chantier}</b></div>}
+          </div>
+        )}
+
+        <div style={{ height: 1, background: "#E5E4DF", margin: "16px 0 4px" }} />
+
+        <table style={tableStyle}>
+          <thead>
+            <tr>
+              <th style={th}>Désignation</th>
+              <th style={{ ...th, textAlign: "right" }}>Qté</th>
+              <th style={th}>Unité</th>
+              <th style={{ ...th, textAlign: "right" }}>PU HT</th>
+              <th style={{ ...th, textAlign: "right" }}>Total HT</th>
+            </tr>
+          </thead>
+          <tbody>
+            {f.lignes.map((l, i) => (
+              <tr key={i} style={{ borderTop: "1px solid #EFEEEA" }}>
+                <td style={{ ...td, fontWeight: 500, color: "#16181D" }}>{l.designation}</td>
+                <td className="num" style={{ ...td, textAlign: "right" }}>{l.qte}</td>
+                <td style={{ ...td, color: "#6B7280" }}>{l.unite}</td>
+                <td className="num" style={{ ...td, textAlign: "right" }}>{eur(l.prix)}</td>
+                <td className="num" style={{ ...td, textAlign: "right", fontWeight: 600, color: l.prix < 0 ? "#1E7B34" : "#16181D" }}>{eur(l.qte * l.prix)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+
+        <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 8, borderTop: "1px solid #E5E4DF", paddingTop: 14 }}>
+          <div style={{ width: 300 }}>
+            {(() => {
+              const t = calcTotaux(f.lignes, f.remise || 0, f.tvaTaux, f.remiseType);
+              return (
+                <>
+                  <SumRow label="Total HT" value={eur(t.totalHT)} />
+                  {f.remise > 0 && <SumRow label={"Remise " + libRemise(f.remise, f.remiseType)} value={"− " + eur(t.montantRemise)} />}
+                  {f.remise > 0 && <SumRow label="Net HT après remise" value={eur(t.htApresRemise)} />}
+                </>
+              );
+            })()}
+            <SumRow label={"TVA " + f.tvaTaux + " %"} value={eur(f.tva)} />
+            <div style={{
+              display: "flex", justifyContent: "space-between", alignItems: "baseline",
+              marginTop: 10, paddingTop: 12, borderTop: "2px solid #16181D",
+            }}>
+              <span style={{ fontFamily: "'Archivo',sans-serif", fontWeight: 700, fontSize: 15, color: "#16181D" }}>{f.type === "avoir" ? "Total avoir TTC" : "Net à payer TTC"}</span>
+              <span className="num" style={{ fontFamily: "'Archivo',sans-serif", fontWeight: 800, fontSize: 22, color: "#16181D" }}>{eur(f.ttc)}</span>
+            </div>
+          </div>
+        </div>
+
+        <p style={{ fontSize: 11, color: "#6B7280", lineHeight: 1.6, marginTop: 26, borderTop: "1px solid #E5E4DF", paddingTop: 12 }}>
+          {ent.mentionPaiement}
+        </p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ── Navigation mobile (barre basse) ── */
+function MobileNav({ tab, setTab }) {
+  const items = [
+    { id: "devis", label: "Devis", Ic: IcFile },
+    { id: "clients", label: "Clients", Ic: IcUsers },
+    { id: "catalogue", label: "Catalogue", Ic: IcBox },
+    { id: "historique", label: "Historique", Ic: IcOpen },
+    { id: "depenses", label: "Dépenses", Ic: IcEuro },
+    { id: "reglages", label: "Réglages", Ic: IcGear },
+  ];
+  return (
+    <div className="mobileNav no-print">
+      {items.map(({ id, label, Ic }) => {
+        const act = tab === id;
+        return (
+          <button key={id} className="mnavB" onClick={() => setTab(id)} style={{
+            background: "none", border: "none", cursor: "pointer", fontFamily: "inherit",
+            display: "flex", flexDirection: "column", alignItems: "center", gap: 3,
+            color: act ? "#E08700" : "#6B7280", fontSize: 10.5, fontWeight: 600, padding: "2px 10px",
+          }}>
+            <Ic size={19} />
+            {label}
+            <span style={{ width: 16, height: 2.5, borderRadius: 2, background: act ? "#E08700" : "transparent" }} />
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/* ── Calculateur de surface ── */
+function SurfaceModal({ lignes, onAppliquer, onClose, toast }) {
+  const [murs, setMurs] = useState([{ L: "", H: "" }]);
+  const [ouv, setOuv] = useState([]);
+  const lignesM2 = lignes.map((l, i) => ({ ...l, i })).filter((l) => l.unite === "m²");
+  const [cible, setCible] = useState(lignesM2.length > 0 ? String(lignesM2[0].i) : "");
+  const num = (v) => { const n = parseFloat(String(v).replace(",", ".")); return isNaN(n) || n < 0 ? 0 : n; };
+  const totalMurs = murs.reduce((s, m) => s + num(m.L) * num(m.H), 0);
+  const totalOuv = ouv.reduce((s, o) => s + num(o.L) * num(o.H) * (parseInt(o.n) || 1), 0);
+  const surface = Math.max(Math.round((totalMurs - totalOuv) * 100) / 100, 0);
+  const miniIn = { ...fieldStyle, width: 74, padding: "6px 8px", fontSize: 13, textAlign: "right" };
+  const valider = () => {
+    if (surface <= 0) return;
+    if (cible !== "") { onAppliquer(parseInt(cible), surface); }
+    else {
+      try { navigator.clipboard.writeText(String(surface).replace(".", ",")); } catch (e) {}
+      toast("Surface : " + surface.toLocaleString("fr-FR") + " m² (copiée)");
+      onClose();
+    }
+  };
+  return (
+    <div className="no-print" onClick={onClose} style={{
+      position: "fixed", inset: 0, background: "rgba(22,24,29,.45)", zIndex: 60,
+      display: "flex", alignItems: "center", justifyContent: "center", padding: 16,
+    }}>
+      <div className="fade" onClick={(e) => e.stopPropagation()}
+        style={{ ...cardStyle, maxWidth: 440, width: "100%", padding: 20, boxShadow: "0 20px 50px rgba(0,0,0,.25)", maxHeight: "88vh", overflowY: "auto" }}>
+        <div style={{ fontFamily: "'Archivo',sans-serif", fontWeight: 700, fontSize: 16, color: "#16181D" }}>📐 Calcul de surface</div>
+        <p style={{ color: "#6B7280", fontSize: 12.5, margin: "4px 0 12px" }}>Murs additionnés, ouvertures (portes/fenêtres) déduites automatiquement.</p>
+
+        <div style={{ fontSize: 11, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.06em", color: "#9CA3AF", marginBottom: 6 }}>Murs</div>
+        {murs.map((m, i) => (
+          <div key={i} style={{ display: "flex", alignItems: "center", gap: 7, marginBottom: 6 }}>
+            <input style={miniIn} className="num" placeholder="Long. m" inputMode="decimal" value={m.L}
+              onChange={(e) => setMurs(murs.map((x, j) => (j === i ? { ...x, L: e.target.value } : x)))} />
+            <span style={{ color: "#9CA3AF" }}>×</span>
+            <input style={miniIn} className="num" placeholder="Haut. m" inputMode="decimal" value={m.H}
+              onChange={(e) => setMurs(murs.map((x, j) => (j === i ? { ...x, H: e.target.value } : x)))} />
+            <span className="num" style={{ fontSize: 12.5, color: "#6B7280", flex: 1 }}>= {(num(m.L) * num(m.H)).toLocaleString("fr-FR")} m²</span>
+            {murs.length > 1 && <button className="btnIc" style={btnIcon} onClick={() => setMurs(murs.filter((_, j) => j !== i))}>✕</button>}
+          </div>
+        ))}
+        <button className="btnG" style={{ ...btnGhost, minHeight: 30, padding: "0 11px", fontSize: 12, marginBottom: 14 }}
+          onClick={() => setMurs([...murs, { L: "", H: "" }])}>+ Ajouter un mur</button>
+
+        <div style={{ fontSize: 11, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.06em", color: "#9CA3AF", marginBottom: 6 }}>Ouvertures à déduire</div>
+        {ouv.map((o, i) => (
+          <div key={i} style={{ display: "flex", alignItems: "center", gap: 7, marginBottom: 6 }}>
+            <input style={miniIn} className="num" placeholder="Larg. m" inputMode="decimal" value={o.L}
+              onChange={(e) => setOuv(ouv.map((x, j) => (j === i ? { ...x, L: e.target.value } : x)))} />
+            <span style={{ color: "#9CA3AF" }}>×</span>
+            <input style={miniIn} className="num" placeholder="Haut. m" inputMode="decimal" value={o.H}
+              onChange={(e) => setOuv(ouv.map((x, j) => (j === i ? { ...x, H: e.target.value } : x)))} />
+            <span style={{ color: "#9CA3AF" }}>×</span>
+            <input style={{ ...miniIn, width: 50 }} className="num" placeholder="nb" inputMode="numeric" value={o.n}
+              onChange={(e) => setOuv(ouv.map((x, j) => (j === i ? { ...x, n: e.target.value } : x)))} />
+            <span style={{ flex: 1 }} />
+            <button className="btnIc" style={btnIcon} onClick={() => setOuv(ouv.filter((_, j) => j !== i))}>✕</button>
+          </div>
+        ))}
+        <button className="btnG" style={{ ...btnGhost, minHeight: 30, padding: "0 11px", fontSize: 12 }}
+          onClick={() => setOuv([...ouv, { L: "", H: "", n: "1" }])}>+ Porte / fenêtre</button>
+
+        <div style={{ marginTop: 16, padding: "10px 12px", background: "#F7F7F5", borderRadius: 9, fontSize: 13, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+          <span style={{ color: "#6B7280" }} className="num">{totalMurs.toLocaleString("fr-FR")} m² − {totalOuv.toLocaleString("fr-FR")} m²</span>
+          <span className="num" style={{ fontFamily: "'Archivo',sans-serif", fontWeight: 800, fontSize: 18, color: "#16181D" }}>{surface.toLocaleString("fr-FR")} m²</span>
+        </div>
+
+        {lignesM2.length > 0 && (
+          <div style={{ marginTop: 12 }}>
+            <label style={{ display: "block", fontSize: 11, fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.05em", color: "#6B7280", marginBottom: 4 }}>Appliquer comme quantité à</label>
+            <select style={fieldStyle} value={cible} onChange={(e) => setCible(e.target.value)}>
+              {lignesM2.map((l) => <option key={l.i} value={String(l.i)}>{l.ref} — {l.designation.slice(0, 40)}</option>)}
+              <option value="">Ne pas appliquer (copier la valeur)</option>
+            </select>
+          </div>
+        )}
+
+        <div style={{ display: "flex", gap: 10, justifyContent: "flex-end", marginTop: 16 }}>
+          <button className="btnG" style={btnGhost} onClick={onClose}>Fermer</button>
+          <button className="btnP" style={btnPrimary} disabled={surface <= 0} onClick={valider}>
+            {cible !== "" ? "Appliquer " + surface.toLocaleString("fr-FR") + " m²" : "Copier " + surface.toLocaleString("fr-FR") + " m²"}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ── Modale de création de pack ── */
+function PackModal({ onClose, onSave, nb }) {
+  const [nom, setNom] = useState("");
+  return (
+    <div className="no-print" onClick={onClose} style={{
+      position: "fixed", inset: 0, background: "rgba(22,24,29,.45)", zIndex: 60,
+      display: "flex", alignItems: "center", justifyContent: "center", padding: 16,
+    }}>
+      <div className="fade" onClick={(e) => e.stopPropagation()}
+        style={{ ...cardStyle, maxWidth: 380, width: "100%", padding: 20, boxShadow: "0 20px 50px rgba(0,0,0,.25)" }}>
+        <div style={{ fontFamily: "'Archivo',sans-serif", fontWeight: 700, fontSize: 16, color: "#16181D" }}>Créer un pack</div>
+        <p style={{ color: "#6B7280", fontSize: 13, margin: "5px 0 12px" }}>
+          Les <b>{nb} ligne{nb > 1 ? "s" : ""}</b> du devis en cours (avec leurs quantités) seront enregistrées comme pack réutilisable en un clic.
+        </p>
+        <input style={fieldStyle} placeholder="Ex : Pack Ravalement 100 m²" autoFocus
+          value={nom} onChange={(e) => setNom(e.target.value)}
+          onKeyDown={(e) => e.key === "Enter" && nom.trim() && onSave(nom)} />
+        <div style={{ display: "flex", gap: 10, justifyContent: "flex-end", marginTop: 16 }}>
+          <button className="btnG" style={btnGhost} onClick={onClose}>Annuler</button>
+          <button className="btnP" style={btnPrimary} disabled={!nom.trim()} onClick={() => onSave(nom)}>Enregistrer le pack</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ── Fiche client ── */
+function FicheClient({ c, devis, eur, onOuvrir, onNouveau, onClose }) {
+  const caSigneC = devis.filter((d) => d.statut === "accepte").reduce((s, d) => s + (d.ttc || 0), 0);
+  const derniere = devis.length > 0 ? new Date(Math.max(...devis.map((d) => new Date(d.dateModif || d.date).getTime()))) : null;
+  return (
+    <div className="no-print" onClick={onClose} style={{
+      position: "fixed", inset: 0, background: "rgba(22,24,29,.45)", zIndex: 60,
+      display: "flex", alignItems: "center", justifyContent: "center", padding: 16,
+    }}>
+      <div className="fade" onClick={(e) => e.stopPropagation()}
+        style={{ ...cardStyle, maxWidth: 480, width: "100%", padding: 0, boxShadow: "0 20px 50px rgba(0,0,0,.25)", maxHeight: "85vh", display: "flex", flexDirection: "column" }}>
+        <div style={{ padding: "18px 20px 14px", borderBottom: "1px solid #EFEEEA" }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 10 }}>
+            <div>
+              <div style={{ fontFamily: "'Archivo',sans-serif", fontWeight: 800, fontSize: 18, color: "#16181D" }}>{c.nom}</div>
+              <div style={{ fontSize: 13, color: "#6B7280", lineHeight: 1.7, marginTop: 3 }}>
+                {c.tel && <div>📞 {c.tel}</div>}
+                {c.adresse && <div>📍 {c.adresse}</div>}
+              </div>
+            </div>
+            <button className="btnIc" style={btnIcon} onClick={onClose}>✕</button>
+          </div>
+          <div style={{ display: "flex", gap: 18, marginTop: 12, flexWrap: "wrap" }}>
+            <div><div style={statLbl}>Devis</div><div style={statVal}>{devis.length}</div></div>
+            <div><div style={statLbl}>CA signé</div><div style={{ ...statVal, color: caSigneC > 0 ? "#1E7B34" : "#9CA3AF" }}>{caSigneC > 0 ? eur(caSigneC) : "—"}</div></div>
+            <div><div style={statLbl}>Dernière activité</div><div style={statVal}>{derniere ? derniere.toLocaleDateString("fr-FR") : "—"}</div></div>
+          </div>
+        </div>
+        <div style={{ overflowY: "auto", padding: "10px 20px", flex: 1 }}>
+          {devis.length === 0 ? (
+            <p style={{ color: "#6B7280", fontSize: 13.5, textAlign: "center", padding: "16px 0" }}>Aucun devis pour ce client.</p>
+          ) : (
+            devis.map((d) => (
+              <div key={d.id} className="rowH" onClick={() => onOuvrir(d)} style={{
+                display: "flex", alignItems: "center", gap: 10, padding: "9px 10px",
+                borderRadius: 8, cursor: "pointer",
+              }}>
+                <RefTag refCode={d.numero} />
+                <span className="num" style={{ fontSize: 12, color: "#6B7280" }}>{new Date(d.date).toLocaleDateString("fr-FR")}</span>
+                <span style={{ flex: 1 }} />
+                <StatutBadge id={d.statut || "brouillon"} />
+                <span className="num" style={{ fontWeight: 600, fontSize: 13, color: "#16181D", minWidth: 80, textAlign: "right" }}>{eur(d.ttc)}</span>
+              </div>
+            ))
+          )}
+        </div>
+        <div style={{ padding: "12px 20px 16px", borderTop: "1px solid #EFEEEA", display: "flex", justifyContent: "flex-end" }}>
+          <button className="btnP" style={btnPrimary} onClick={onNouveau}><IcFile size={14} /> Nouveau devis</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+const statLbl = { fontSize: 10.5, textTransform: "uppercase", letterSpacing: "0.06em", color: "#9CA3AF", fontWeight: 600 };
+const statVal = { fontFamily: "'Archivo',sans-serif", fontWeight: 800, fontSize: 16, color: "#16181D", marginTop: 1 };
+
+/* ── Écran de code d'accès ── */
+function EcranCode({ onValider }) {
+  const [saisie, setSaisie] = useState("");
+  const valider = () => {
+    const c = saisie.trim().toLowerCase().replace(/[^a-z0-9-]/g, "");
+    if (c.length < 4) return;
+    onValider(c);
+  };
+  return (
+    <div style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", padding: 20 }}>
+      <div className="fade" style={{ ...cardStyle, maxWidth: 400, width: "100%", padding: 28, textAlign: "center" }}>
+        <div style={{ width: 44, height: 44, background: C.ink, borderRadius: 10, position: "relative", margin: "0 auto 16px" }}>
+          <div style={{ position: "absolute", right: 6, bottom: 6, width: 13, height: 13, background: C.accent, borderRadius: 3 }} />
+        </div>
+        <div style={{ fontFamily: "'Archivo',sans-serif", fontWeight: 800, fontSize: 19, color: C.ink }}>Marsa Façade</div>
+        <p style={{ color: C.muted, fontSize: 13.5, lineHeight: 1.6, margin: "10px 0 20px" }}>
+          Entrez votre code d'accès. Le même code sur chaque appareil (téléphone, PC, tablette)
+          vous donne accès aux mêmes devis et au même catalogue.
+        </p>
+        <input
+          style={{ ...fieldStyle, textAlign: "center", fontSize: 15, padding: "11px", letterSpacing: "0.05em" }}
+          placeholder="ex : marsa-2026"
+          value={saisie}
+          onChange={(e) => setSaisie(e.target.value)}
+          onKeyDown={(e) => e.key === "Enter" && valider()}
+          autoFocus
+        />
+        <p style={{ color: C.faint, fontSize: 11.5, margin: "8px 0 16px" }}>
+          Minimum 4 caractères — lettres, chiffres et tirets. Première visite ? Choisissez-le, il crée votre espace.
+        </p>
+        <button className="btnP" style={{ ...btnPrimary, width: "100%", justifyContent: "center" }}
+          onClick={valider} disabled={saisie.trim().length < 4}>
+          Accéder à mes devis
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/* ── Badge de synchronisation ── */
+function SyncBadge({ etat }) {
+  const cfg = {
+    ok: { txt: "Synchronisé", dot: C.green },
+    envoi: { txt: "Synchronisation…", dot: C.accent },
+    chargement: { txt: "Chargement…", dot: C.accent },
+    err: { txt: "Hors ligne — local", dot: C.red },
+    local: { txt: "Local", dot: C.faint },
+  }[etat] || { txt: "", dot: C.faint };
+  return (
+    <span style={{
+      display: "inline-flex", alignItems: "center", gap: 6,
+      fontSize: 11, fontWeight: 600, color: C.muted,
+      border: "1px solid " + C.line, borderRadius: 99, padding: "3px 10px", marginLeft: 8,
+    }}>
+      <span style={{ width: 6, height: 6, borderRadius: 99, background: cfg.dot }} />
+      {cfg.txt}
+    </span>
+  );
+}
+
+/* ── Réglages entreprise ── */
+function Reglages({ entreprise, onSave, code, onExportFactures, onExportDevis, nbFactures, nbDevis }) {
+  const [e, setE] = useState(entreprise);
+  useEffect(() => setE(entreprise), [entreprise]);
+  const set = (k) => (ev) => setE({ ...e, [k]: ev.target.value });
+
+  const chargerLogo = (file) => {
+    if (!file) return;
+    const rd = new FileReader();
+    rd.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const w = Math.min(280, img.width);
+        const h = Math.round(img.height * w / img.width);
+        const cv = document.createElement("canvas");
+        cv.width = w; cv.height = h;
+        cv.getContext("2d").drawImage(img, 0, 0, w, h);
+        setE((prev) => ({ ...prev, logo: cv.toDataURL("image/png") }));
+      };
+      img.src = rd.result;
+    };
+    rd.readAsDataURL(file);
+  };
+
+  return (
+    <div className="fade">
+      <section style={{ ...cardStyle, maxWidth: 640 }}>
+        <h2 style={h2Style}><span style={{ verticalAlign: "-2px", marginRight: 8, display: "inline-flex" }}><IcGear size={15} /></span>Informations de l'entreprise</h2>
+        <p style={{ color: C.muted, fontSize: 13, margin: "0 0 18px", lineHeight: 1.6 }}>
+          Ces informations apparaissent sur l'en-tête et le pied des devis imprimés.
+        </p>
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14 }}>
+          <Field label="Raison sociale">
+            <input style={fieldStyle} value={e.nom} onChange={set("nom")} placeholder="Marsa Façade" />
+          </Field>
+          <Field label="Activité">
+            <input style={fieldStyle} value={e.activite} onChange={set("activite")} placeholder="Ravalement & traitement de façades" />
+          </Field>
+          <div style={{ gridColumn: "1 / -1" }}>
+            <Field label="Adresse">
+              <input style={fieldStyle} value={e.adresse} onChange={set("adresse")} placeholder="12 rue des Bâtisseurs, 77000 Melun" />
+            </Field>
+          </div>
+          <Field label="Téléphone">
+            <input style={fieldStyle} value={e.telephone} onChange={set("telephone")} placeholder="06 12 34 56 78" />
+          </Field>
+          <Field label="E-mail">
+            <input style={fieldStyle} value={e.email} onChange={set("email")} placeholder="contact@marsafacade.fr" />
+          </Field>
+          <Field label="SIRET">
+            <input style={fieldStyle} value={e.siret} onChange={set("siret")} placeholder="123 456 789 00012" />
+          </Field>
+          <Field label="N° TVA intracommunautaire">
+            <input style={fieldStyle} value={e.tvaIntra} onChange={set("tvaIntra")} placeholder="FR 12 123456789" />
+          </Field>
+          <Field label="Acompte à la commande (%)">
+            <input style={{ ...fieldStyle, width: 120 }} className="num" value={e.acompte} onChange={set("acompte")} inputMode="decimal" placeholder="30" />
+          </Field>
+          <div style={{ gridColumn: "1 / -1" }}>
+            <Field label="Assurance décennale — affichée sur les devis (recommandé BTP)">
+              <input style={fieldStyle} value={e.decennale || ""} onChange={set("decennale")}
+                placeholder="Ex : AXA France — contrat n° 1234567 — couverture France métropolitaine" />
+            </Field>
+          </div>
+          <Field label="TVA par défaut des nouveaux devis">
+            <select style={{ ...fieldStyle, width: 140 }} value={e.tvaDefaut || "10"} onChange={set("tvaDefaut")}>
+              <option value="10">10 %</option>
+              <option value="20">20 %</option>
+              <option value="5.5">5,5 %</option>
+              <option value="0">0 %</option>
+            </select>
+          </Field>
+          <div style={{ gridColumn: "1 / -1" }}>
+            <Field label="Logo (affiché sur devis et factures)">
+              <div style={{ display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap" }}>
+                {e.logo ? (
+                  <img src={e.logo} alt="Logo" style={{ maxHeight: 48, maxWidth: 180, border: "1px solid #E5E4DF", borderRadius: 8, padding: 4, background: "#FFF" }} />
+                ) : (
+                  <span style={{ fontSize: 12.5, color: "#9CA3AF" }}>Aucun logo</span>
+                )}
+                <label className="btnG" style={{ ...btnGhost, cursor: "pointer" }}>
+                  {e.logo ? "Changer" : "Choisir une image"}
+                  <input type="file" accept="image/*" style={{ display: "none" }}
+                    onChange={(ev) => chargerLogo(ev.target.files && ev.target.files[0])} />
+                </label>
+                {e.logo && (
+                  <button className="btnG" style={btnGhost} onClick={() => setE({ ...e, logo: "" })}>Retirer</button>
+                )}
+              </div>
+              {e.logo && (
+                <label style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: 13, color: "#2A2D34", marginTop: 10, cursor: "pointer" }}>
+                  <input type="checkbox" checked={!!e.filigrane}
+                    onChange={(ev) => setE({ ...e, filigrane: ev.target.checked ? "1" : "" })}
+                    style={{ width: 16, height: 16, accentColor: "#E08700" }} />
+                  Afficher le logo en filigrane au fond des devis et factures
+                </label>
+              )}
+            </Field>
+          </div>
+          <div style={{ gridColumn: "1 / -1" }}>
+            <Field label="Mention de paiement (pied des factures)">
+              <input style={fieldStyle} value={e.mentionPaiement || ""} onChange={set("mentionPaiement")} placeholder="Paiement à réception de facture…" />
+            </Field>
+          </div>
+        </div>
+        <button className="btnP" style={{ ...btnPrimary, marginTop: 20 }} onClick={() => onSave(e)}>
+          <IcSave size={14} /> Enregistrer
+        </button>
+      </section>
+
+      <section style={{ ...cardStyle, maxWidth: 640, marginTop: 14 }}>
+        <h2 style={h2Style}>Export comptable</h2>
+        <p style={{ color: "#6B7280", fontSize: 13, margin: "0 0 12px", lineHeight: 1.6 }}>
+          Fichiers CSV lisibles dans Excel et transmissibles à l'expert-comptable (numéros, dates, montants HT/TVA/TTC).
+        </p>
+        <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginBottom: 26 }}>
+          <button className="btnG" style={btnGhost} onClick={onExportFactures} disabled={!nbFactures}>
+            📥 Exporter les factures ({nbFactures || 0})
+          </button>
+          <button className="btnG" style={btnGhost} onClick={onExportDevis} disabled={!nbDevis}>
+            📥 Exporter les devis ({nbDevis || 0})
+          </button>
+        </div>
+
+        <h2 style={h2Style}>Synchronisation</h2>
+        {CLOUD_ACTIF ? (
+          <div style={{ color: C.muted, fontSize: 13, lineHeight: 1.7 }}>
+            <p style={{ margin: "0 0 10px" }}>
+              Vos données (catalogue, devis, réglages) sont synchronisées entre tous vos appareils
+              via votre code d'accès :
+            </p>
+            <div style={{ display: "inline-block", background: "#F3F2EE", border: "1px solid " + C.line, borderRadius: 8, padding: "8px 16px", fontWeight: 700, fontSize: 15, color: C.ink, letterSpacing: "0.04em", marginBottom: 12 }}>
+              {code}
+            </div>
+            <p style={{ margin: "0 0 14px" }}>
+              Sur un nouvel appareil, ouvrez le site et entrez ce même code : vous retrouverez tout.
+              Gardez ce code pour vous — toute personne qui le connaît accède à vos devis.
+            </p>
+            <button className="btnG" style={btnGhost} onClick={() => {
+              if (window.confirm("Changer de code d'accès sur cet appareil ? Vous devrez ressaisir un code.")) {
+                try { localStorage.removeItem("mf-code"); } catch (e) {}
+                window.location.reload();
+              }
+            }}>
+              Changer de code d'accès
+            </button>
+          </div>
+        ) : (
+          <p style={{ color: C.muted, fontSize: 13, lineHeight: 1.7, margin: 0 }}>
+            Mode local : les données sont enregistrées dans ce navigateur, sur cet appareil uniquement.
+            La synchronisation entre appareils n'est pas encore configurée.
+          </p>
+        )}
+      </section>
+    </div>
+  );
+}
+
+/* ── Calculs ── */
+function calcTotaux(lignes, remise, tvaTaux, remiseType) {
+  const totalHT = lignes.reduce((s, l) => s + l.qte * l.prix, 0);
+  const montantRemise = remiseType === "eur"
+    ? Math.min(remise || 0, totalHT)
+    : (totalHT * (remise || 0)) / 100;
+  const htApresRemise = totalHT - montantRemise;
+  const tva = (htApresRemise * (tvaTaux || 0)) / 100;
+  return { totalHT, montantRemise, htApresRemise, tva, ttc: htApresRemise + tva };
+}
+const libRemise = (remise, remiseType) => remiseType === "eur"
+  ? remise.toLocaleString("fr-FR") + " €"
+  : remise.toLocaleString("fr-FR") + " %";
+
+const dateFr = (s) => { try { return new Date(s + "T00:00:00").toLocaleDateString("fr-FR"); } catch (e) { return s; } };
+const texteDates = (debut, fin) => {
+  if (debut && fin) {
+    const j = Math.round((new Date(fin) - new Date(debut)) / 86400000) + 1;
+    return "du " + dateFr(debut) + " au " + dateFr(fin) + (j > 0 ? " (" + j + " jour" + (j > 1 ? "s" : "") + ")" : "");
+  }
+  if (debut) return "à partir du " + dateFr(debut);
+  return "fin estimée le " + dateFr(fin);
+};
+
+/* ── Génération PDF ── */
+function imgDims(src) {
+  return new Promise((res) => {
+    const im = new Image();
+    const fin = setTimeout(() => res(null), 1500);
+    im.onload = () => { clearTimeout(fin); res({ w: im.width, h: im.height }); };
+    im.onerror = () => { clearTimeout(fin); res(null); };
+    im.src = src;
+  });
+}
+
+async function genererPdf(cfg) {
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ unit: "mm", format: "a4" });
+  const M = 15, W = 210 - 2 * M;
+  let y = M + 4;
+  const ink = [22, 24, 29], muted = [107, 114, 128], ligne = [225, 224, 219], accent = [224, 135, 0];
+  const eurP = (n) => n.toLocaleString("fr-FR", { style: "currency", currency: "EUR", minimumFractionDigits: 2 }).replace(/[\u202F\u00A0]/g, " ");
+
+  // Logo
+  if (cfg.ent.logo) {
+    const d = await imgDims(cfg.ent.logo);
+    if (d) {
+      const h = 12, w = Math.min(48, (d.w * h) / d.h);
+      try { doc.addImage(cfg.ent.logo, "PNG", M, y - 3, w, h); y += 13; } catch (e) {}
+    }
+  }
+
+  // Bloc entreprise (gauche)
+  doc.setFont("helvetica", "bold"); doc.setFontSize(14); doc.setTextColor(...ink);
+  doc.text(cfg.ent.nom || "", M, y);
+  doc.setFont("helvetica", "normal"); doc.setFontSize(8.5); doc.setTextColor(...muted);
+  const infos = [
+    cfg.ent.activite,
+    cfg.ent.adresse,
+    [cfg.ent.telephone, cfg.ent.email].filter(Boolean).join(" · "),
+    cfg.ent.siret ? "SIRET " + cfg.ent.siret + (cfg.ent.tvaIntra ? " · TVA " + cfg.ent.tvaIntra : "") : "",
+  ].filter(Boolean);
+  let yi = y + 5;
+  infos.forEach((l) => { doc.text(String(l), M, yi); yi += 4; });
+
+  // Bloc titre (droite)
+  doc.setFont("helvetica", "bold"); doc.setFontSize(17); doc.setTextColor(...ink);
+  doc.text(cfg.titre, 210 - M, y, { align: "right" });
+  if (cfg.numero) {
+    doc.setFontSize(10); doc.setTextColor(...accent);
+    doc.text(cfg.numero, 210 - M, y + 6, { align: "right" });
+  }
+  doc.setFont("helvetica", "normal"); doc.setFontSize(8.5); doc.setTextColor(...muted);
+  let yd = y + 12;
+  (cfg.sousTitre || []).forEach((l) => { doc.text(String(l), 210 - M, yd, { align: "right" }); yd += 4; });
+
+  y = Math.max(yi, yd) + 5;
+
+  // Client / chantier
+  doc.setFontSize(9.5);
+  if (cfg.client) {
+    doc.setTextColor(...muted); doc.setFont("helvetica", "normal"); doc.text("Client", M, y);
+    doc.setTextColor(...ink); doc.setFont("helvetica", "bold"); doc.text(String(cfg.client), M + 20, y);
+    y += 5;
+  }
+  if (cfg.chantier) {
+    doc.setTextColor(...muted); doc.setFont("helvetica", "normal"); doc.text("Chantier", M, y);
+    doc.setTextColor(...ink); doc.setFont("helvetica", "bold"); doc.text(String(cfg.chantier), M + 20, y);
+    y += 5;
+  }
+  (cfg.infos || []).forEach((inf) => {
+    doc.setTextColor(...muted); doc.setFont("helvetica", "normal"); doc.text(String(inf.l), M, y);
+    doc.setTextColor(...ink); doc.setFont("helvetica", "bold"); doc.text(String(inf.v), M + 20, y);
+    y += 5;
+  });
+  y += 3;
+
+  // Tableau
+  const cols = { ref: M, des: M + 23, qte: M + W - 56, uni: M + W - 48, pu: M + W - 26, tot: M + W };
+  const entete = () => {
+    doc.setFont("helvetica", "bold"); doc.setFontSize(7.2); doc.setTextColor(...muted);
+    doc.text("RÉF", cols.ref, y); doc.text("DÉSIGNATION", cols.des, y);
+    doc.text("QTÉ", cols.qte, y, { align: "right" }); doc.text("U.", cols.uni, y);
+    doc.text("PU HT", cols.pu, y, { align: "right" }); doc.text("TOTAL HT", cols.tot, y, { align: "right" });
+    y += 2;
+    doc.setDrawColor(...ink); doc.setLineWidth(0.4); doc.line(M, y, M + W, y);
+    y += 5;
+  };
+  entete();
+  cfg.lignes.forEach((l) => {
+    doc.setFont("helvetica", "normal"); doc.setFontSize(9);
+    const desL = doc.splitTextToSize(String(l.designation || ""), cols.qte - cols.des - 16);
+    const rh = Math.max(desL.length * 4, 4.5);
+    if (y + rh > 262) { doc.addPage(); y = M + 4; entete(); }
+    doc.setFontSize(7.2); doc.setTextColor(...muted); doc.text(String(l.ref || ""), cols.ref, y);
+    doc.setFontSize(9); doc.setTextColor(...ink); doc.text(desL, cols.des, y);
+    doc.text(String(l.qte), cols.qte, y, { align: "right" });
+    doc.setTextColor(...muted); doc.text(String(l.unite || ""), cols.uni, y);
+    doc.setTextColor(...ink); doc.text(eurP(l.prix), cols.pu, y, { align: "right" });
+    doc.setFont("helvetica", "bold"); doc.text(eurP(l.qte * l.prix), cols.tot, y, { align: "right" });
+    y += rh + 2;
+    doc.setDrawColor(...ligne); doc.setLineWidth(0.2); doc.line(M, y - 1.2, M + W, y - 1.2);
+    y += 1.5;
+  });
+
+  // Totaux
+  y += 3;
+  if (y > 232) { doc.addPage(); y = M + 6; }
+  const t = cfg.totaux, tx = M + W - 72, txv = M + W;
+  const ligneT = (lab, val, bold, size) => {
+    doc.setFont("helvetica", bold ? "bold" : "normal"); doc.setFontSize(size || 9);
+    doc.setTextColor(...(bold ? ink : muted)); doc.text(lab, tx, y);
+    doc.setTextColor(...ink); doc.text(val, txv, y, { align: "right" });
+    y += 5.5;
+  };
+  ligneT("Total HT", eurP(t.totalHT));
+  if (cfg.remise > 0) {
+    ligneT("Remise " + (cfg.remiseLabel || cfg.remise + " %"), "- " + eurP(t.montantRemise));
+    ligneT("Net HT après remise", eurP(t.htApresRemise));
+  }
+  ligneT("TVA " + cfg.tvaTaux + " %", eurP(t.tva));
+  doc.setDrawColor(...ink); doc.setLineWidth(0.5); doc.line(tx, y - 3.5, txv, y - 3.5);
+  y += 1.5;
+  ligneT(cfg.netLabel || "Total TTC", eurP(t.ttc), true, 12.5);
+  if (cfg.acompteTxt) {
+    doc.setFont("helvetica", "normal"); doc.setFontSize(8.2); doc.setTextColor(...muted);
+    doc.text(cfg.acompteTxt, txv, y - 1, { align: "right" });
+    y += 4;
+  }
+  if (cfg.resteTxt) {
+    doc.setFont("helvetica", "normal"); doc.setFontSize(8.2); doc.setTextColor(...muted);
+    doc.text(cfg.resteTxt, txv, y - 1, { align: "right" });
+    y += 5;
+  }
+
+  // Zone signature (devis)
+  if (cfg.type === "devis") {
+    y = Math.max(y + 8, Math.min(238, y + 8));
+    if (y > 248) { doc.addPage(); y = M + 10; }
+    doc.setFont("helvetica", "normal"); doc.setFontSize(7.8); doc.setTextColor(...muted);
+    const cond = doc.splitTextToSize(String(cfg.conditions || ""), 100);
+    doc.text(cond, M, y);
+    const sx = M + W - 62;
+    doc.setFont("helvetica", "bold"); doc.setFontSize(9); doc.setTextColor(...ink);
+    doc.text("Bon pour accord — le client", sx, y);
+    if (cfg.signature) {
+      const d = await imgDims(cfg.signature);
+      const h = 16, w = d ? Math.min(58, (d.w * h) / d.h) : 42;
+      try { doc.addImage(cfg.signature, "PNG", sx, y + 2, w, h); } catch (e) {}
+      doc.setFont("helvetica", "normal"); doc.setFontSize(7.8); doc.setTextColor(...muted);
+      doc.text("Signé " + (cfg.signeTxt || ""), sx, y + 22);
+    } else {
+      doc.setDrawColor(...ligne); doc.setLineWidth(0.3); doc.line(sx, y + 18, M + W, y + 18);
+      doc.setFont("helvetica", "normal"); doc.setFontSize(7.8); doc.setTextColor(...muted);
+      doc.text("Date et signature", sx, y + 22);
+    }
+  }
+
+  // Pied de page
+  if (cfg.piedTxt) {
+    doc.setFont("helvetica", "normal"); doc.setFontSize(7.3); doc.setTextColor(...muted);
+    const p = doc.splitTextToSize(String(cfg.piedTxt), W);
+    doc.text(p, M, 288 - p.length * 3.2);
+  }
+
+  // Filigrane (logo en fond, pleine page, toutes les pages)
+  if (cfg.ent && cfg.ent.logo && cfg.ent.filigrane && doc.GState) {
+    const d = await imgDims(cfg.ent.logo);
+    if (d) {
+      let fw = 192, fh = (d.h * fw) / d.w;
+      if (fh > 272) { fh = 272; fw = (d.w * fh) / d.h; }
+      const pages = doc.getNumberOfPages();
+      for (let i = 1; i <= pages; i++) {
+        doc.setPage(i);
+        try {
+          doc.saveGraphicsState();
+          doc.setGState(new doc.GState({ opacity: 0.07 }));
+          doc.addImage(cfg.ent.logo, "PNG", (210 - fw) / 2, (297 - fh) / 2, fw, fh);
+          doc.restoreGraphicsState();
+        } catch (e) {}
+      }
+    }
+  }
+
+  return doc;
+}
+
+function compressPhoto(file) {
+  return new Promise((res, rej) => {
+    const rd = new FileReader();
+    rd.onload = () => {
+      const im = new Image();
+      im.onload = () => {
+        try {
+          const max = 1100;
+          const sc = Math.min(1, max / Math.max(im.width, im.height));
+          const cv = document.createElement("canvas");
+          cv.width = Math.round(im.width * sc);
+          cv.height = Math.round(im.height * sc);
+          cv.getContext("2d").drawImage(im, 0, 0, cv.width, cv.height);
+          res(cv.toDataURL("image/jpeg", 0.55));
+        } catch (e) { rej(e); }
+      };
+      im.onerror = rej;
+      im.src = rd.result;
+    };
+    rd.onerror = rej;
+    rd.readAsDataURL(file);
+  });
+}
+
+async function genererPdfDepenses(label, items, ent) {
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ unit: "mm", format: "a4" });
+  const M = 15, W = 210 - 2 * M;
+  const ink = [22, 24, 29], muted = [107, 114, 128], ligne = [225, 224, 219];
+  const eurP = (n) => n.toLocaleString("fr-FR", { style: "currency", currency: "EUR", minimumFractionDigits: 2 }).replace(/[\u202F\u00A0]/g, " ");
+  let y = 20;
+
+  doc.setFont("helvetica", "bold"); doc.setFontSize(15); doc.setTextColor(...ink);
+  doc.text("Dépenses — " + label, M, y);
+  doc.setFont("helvetica", "normal"); doc.setFontSize(9); doc.setTextColor(...muted);
+  doc.text(String(ent.nom || ""), 210 - M, y, { align: "right" });
+  y += 10;
+
+  doc.setFont("helvetica", "bold"); doc.setFontSize(7.5); doc.setTextColor(...muted);
+  doc.text("DATE", M, y); doc.text("FOURNISSEUR", M + 26, y); doc.text("CATÉGORIE", M + 100, y);
+  doc.text("JUSTIF.", M + 138, y); doc.text("MONTANT TTC", M + W, y, { align: "right" });
+  y += 2; doc.setDrawColor(...ink); doc.setLineWidth(0.4); doc.line(M, y, M + W, y); y += 5;
+
+  let total = 0;
+  items.forEach((d, idx) => {
+    if (y > 270) { doc.addPage(); y = 20; }
+    doc.setFont("helvetica", "normal"); doc.setFontSize(9); doc.setTextColor(...ink);
+    doc.text(new Date(d.date + "T00:00:00").toLocaleDateString("fr-FR"), M, y);
+    doc.text(String(d.fournisseur || "—").slice(0, 38), M + 26, y);
+    doc.setTextColor(...muted); doc.text(String(d.categorie || ""), M + 100, y);
+    doc.text(d.photo ? "page " + (idx + 2) : "—", M + 138, y);
+    doc.setTextColor(...ink); doc.setFont("helvetica", "bold");
+    doc.text(eurP(d.montant), M + W, y, { align: "right" });
+    total += d.montant;
+    y += 4; doc.setDrawColor(...ligne); doc.setLineWidth(0.2); doc.line(M, y - 1, M + W, y - 1); y += 3;
+  });
+  y += 3;
+  doc.setFont("helvetica", "bold"); doc.setFontSize(11); doc.setTextColor(...ink);
+  doc.text("Total : " + eurP(total) + " TTC — " + items.length + " justificatif(s)", M + W, y, { align: "right" });
+
+  // Une page par photo de ticket
+  for (const d of items) {
+    if (!d.photo) continue;
+    doc.addPage();
+    doc.setFont("helvetica", "normal"); doc.setFontSize(9); doc.setTextColor(...muted);
+    doc.text(new Date(d.date + "T00:00:00").toLocaleDateString("fr-FR") + " — " + (d.fournisseur || "Dépense") + " — " + eurP(d.montant), M, 14);
+    const dim = await imgDims(d.photo);
+    if (dim) {
+      let w = 170, h = (dim.h * w) / dim.w;
+      if (h > 255) { h = 255; w = (dim.w * h) / dim.h; }
+      try { doc.addImage(d.photo, "JPEG", (210 - w) / 2, 20, w, h); } catch (e) {}
+    }
+  }
+  return doc;
+}
+
+async function partagerPdf(doc, nom, texte) {
+  const blob = doc.output("blob");
+  try {
+    const file = new File([blob], nom, { type: "application/pdf" });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      try {
+        await navigator.share({ files: [file], title: nom, text: texte || "" });
+        return "partage";
+      } catch (e) {
+        if (e && e.name === "AbortError") return "annule";
+      }
+    }
+  } catch (e) {}
+  doc.save(nom);
+  return "telecharge";
+}
+
+/* ── Styles partagés ── */
+const cardStyle = { background: "#FFFFFF", border: "1px solid #E5E4DF", borderRadius: 12, padding: 20, boxShadow: "0 1px 2px rgba(22,24,29,.04)" };
+const h2Style = { fontFamily: "'Archivo',sans-serif", fontWeight: 700, fontSize: 14, letterSpacing: "0.01em", color: "#16181D", margin: "0 0 14px" };
+const fieldStyle = { width: "100%", background: "#FFFFFF", border: "1px solid #D8D6D0", borderRadius: 8, padding: "8px 11px", fontSize: 13.5, fontFamily: "inherit", color: "#16181D", transition: "border-color .12s ease, box-shadow .12s ease" };
+const tableStyle = { width: "100%", borderCollapse: "collapse", fontSize: 13.5 };
+const th = { padding: "9px 12px", textAlign: "left", fontSize: 11, fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.06em", color: "#9CA3AF" };
+const td = { padding: "10px 12px", verticalAlign: "middle" };
+const btnPrimary = { display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 8, minHeight: 40, background: "#16181D", color: "#FFF", border: "none", borderRadius: 10, padding: "0 20px", fontWeight: 600, fontSize: 13.5, fontFamily: "inherit", cursor: "pointer", lineHeight: 1 };
+const btnGhost = { display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 8, minHeight: 40, background: "#FFFFFF", border: "1px solid #D8D6D0", borderRadius: 10, padding: "0 16px", fontSize: 13.5, fontWeight: 500, fontFamily: "inherit", color: "#16181D", cursor: "pointer", lineHeight: 1 };
+const btnIcon = { background: "transparent", border: "none", cursor: "pointer", padding: 0, color: "#6B7280", display: "inline-flex", alignItems: "center" };
+
+/* ── Petits composants ── */
+function Field({ label, children }) {
+  return (
+    <div>
+      <label style={{ display: "block", fontSize: 11, fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.06em", color: "#6B7280", marginBottom: 5 }}>
+        {label}
+      </label>
+      {children}
+    </div>
+  );
+}
+
+function SearchInput({ value, onChange, full }) {
+  return (
+    <div style={{ position: "relative", width: full ? "100%" : 240 }}>
+      <span style={{ position: "absolute", left: 10, top: "50%", transform: "translateY(-50%)", color: "#9CA3AF", display: "flex" }}>
+        <IcSearch size={13} />
+      </span>
+      <input style={{ ...fieldStyle, paddingLeft: 30 }} placeholder="Rechercher réf ou désignation"
+        value={value} onChange={(e) => onChange(e.target.value)} />
+    </div>
+  );
+}
+
+function TopStat({ label, value, accent }) {
+  return (
+    <div style={{ textAlign: "right" }}>
+      <div style={{ fontSize: 10.5, textTransform: "uppercase", letterSpacing: "0.07em", color: "#9CA3AF", fontWeight: 600 }}>{label}</div>
+      <div className="num" style={{ fontFamily: "'Archivo',sans-serif", fontWeight: 800, fontSize: 17, color: accent ? "#E08700" : "#16181D" }}>{value}</div>
+    </div>
+  );
+}
+
+function NavTab({ active, onClick, label }) {
+  return (
+    <button className="navT" onClick={onClick} style={{
+      background: "none", border: "none", cursor: "pointer",
+      padding: "10px 2px 12px", fontSize: 13.5, fontFamily: "inherit",
+      fontWeight: active ? 650 : 500,
+      color: active ? "#16181D" : "#6B7280",
+      borderBottom: "2px solid " + (active ? "#E08700" : "transparent"),
+      marginBottom: -1, transition: "color .12s ease",
+    }}>
+      {label}
+    </button>
+  );
+}
+
+function Chip({ active, onClick, cat, small }) {
+  const isAll = cat === "Toutes";
+  const isFav = cat === "favoris";
+  const color = isAll ? "#16181D" : isFav ? "#E08700" : CAT_STYLE[cat];
+  return (
+    <button className="chipB" onClick={onClick} style={{
+      display: "inline-flex", alignItems: "center", gap: 6,
+      background: active ? "#16181D" : "#FFFFFF",
+      color: active ? "#FFF" : "#4B5563",
+      border: "1px solid " + (active ? "#16181D" : "#D8D6D0"),
+      borderRadius: 99, padding: small ? "3px 10px" : "4px 12px",
+      fontSize: small ? 11.5 : 12, fontWeight: 500,
+      fontFamily: "inherit", cursor: "pointer", transition: "all .12s ease",
+    }}>
+      {!isAll && !isFav && <span style={{ width: 6, height: 6, borderRadius: 99, background: active ? "#FFF" : color }} />}
+      {isFav ? "★ Favoris" : cat}
+    </button>
+  );
+}
+
+function CatDot({ cat }) {
+  return (
+    <span style={{ display: "inline-flex", alignItems: "center", gap: 7, fontSize: 13, color: "#4B5563" }}>
+      <span style={{ width: 7, height: 7, borderRadius: 99, background: CAT_STYLE[cat] || "#6B7280" }} />
+      {cat}
+    </span>
+  );
+}
+
+function RefTag({ refCode }) {
+  return (
+    <span className="num" style={{
+      fontSize: 11.5, fontWeight: 600, letterSpacing: "0.03em",
+      background: "#F3F2EE", color: "#4B5563",
+      border: "1px solid #E5E4DF",
+      borderRadius: 6, padding: "3px 8px", whiteSpace: "nowrap",
+    }}>
+      {refCode}
+    </span>
+  );
+}
+
+function SumRow({ label, value }) {
+  return (
+    <div style={{ display: "flex", justifyContent: "space-between", padding: "5px 0", fontSize: 13.5 }}>
+      <span style={{ color: "#6B7280" }}>{label}</span>
+      <span className="num" style={{ fontWeight: 500, color: "#2A2D34" }}>{value}</span>
+    </div>
+  );
+}
+
+function Empty({ icon, title, text, action }) {
+  return (
+    <div style={{ textAlign: "center", padding: "44px 24px 48px" }}>
+      <div style={{ width: 52, height: 52, borderRadius: 14, background: "#F3F2EE", display: "inline-flex", alignItems: "center", justifyContent: "center", marginBottom: 14 }}>
+        {icon}
+      </div>
+      <div style={{ fontFamily: "'Archivo',sans-serif", fontWeight: 700, fontSize: 15, color: "#16181D", marginBottom: 6 }}>{title}</div>
+      <p style={{ color: "#6B7280", fontSize: 13.5, margin: "0 auto 18px", maxWidth: 340, lineHeight: 1.6 }}>{text}</p>
+      {action}
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+</script>
+<script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", function () {
+    navigator.serviceWorker.register("./sw.js").catch(function () {});
+  });
+}
+</script>
+</body>
+</html>
